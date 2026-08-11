@@ -1,0 +1,72 @@
+# =============================================================================
+# Direct project dependencies — packages imported directly in source code
+# =============================================================================
+
+# LLM & Embeddings
+openai>=2.53.0
+
+# Agent orchestration graph
+langgraph>=1.2.10
+
+# Text splitting (only langchain sub-package used directly)
+langchain-text-splitters>=1.1.2
+
+# Vector DB
+chromadb>=1.5.9
+
+# BM25 / Keyword Search
+rank-bm25>=0.2.2
+
+# PDF Parsing (PyMuPDF primary; pdfplumber fallback)
+pymupdf>=1.28.2
+pdfplumber>=0.11.10
+
+# DOCX Parsing — optional; parser degrades gracefully without it
+# Install manually to enable .docx resume uploads:
+#   uv add python-docx   OR   pip install "python-docx>=1.1.0"
+# python-docx>=1.1.0
+
+# Web Framework
+fastapi>=0.141.1
+
+# Streamlit UI
+streamlit>=1.61.1
+plotly>=6.9.0
+
+# Offline evaluation benchmark harness
+deepeval>=4.1.5
+# Required for deepeval's file-locking on Windows (enables run_async=True)
+portalocker[win32]>=2.10.1
+
+# Data handling
+pandas>=3.0.5
+pydantic>=2.13.4
+
+# Utilities
+python-dotenv>=1.2.2
+aiofiles>=25.1.0
+
+# =============================================================================
+# Runtime dependencies — not imported directly but required at runtime
+# =============================================================================
+
+# uvicorn: ASGI server, invoked via subprocess in app.py
+uvicorn[standard]>=0.52.1
+
+# python-multipart: FastAPI file upload parsing (loaded internally by FastAPI)
+python-multipart>=0.0.32
+
+# numpy: used transitively by pandas and chromadb
+numpy>=2.5.1
+
+# httpx: used internally by the OpenAI SDK
+httpx>=0.28.1
+
+# tqdm: used internally by deepeval / huggingface_hub
+tqdm>=4.70.0
+
+# =============================================================================
+# Development / testing — not needed in production
+# =============================================================================
+pytest>=9.1.1
+pytest-asyncio>=1.4.0

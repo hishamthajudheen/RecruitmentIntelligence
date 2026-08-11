@@ -1,0 +1,2523 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Resume Intelligence — Architecture</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      background: #f7f8fa;
+      color: #1f2328
+    }
+
+    .shell {
+      display: flex;
+      min-height: 100vh
+    }
+
+    /* NAV */
+    .nav {
+      width: 210px;
+      flex-shrink: 0;
+      background: #1e2230;
+      color: #c9d1d9;
+      padding: 20px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto
+    }
+
+    .nav-logo {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      padding: 0 16px 16px;
+      letter-spacing: -.2px
+    }
+
+    .nav-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #57606a;
+      padding: 0 16px 8px
+    }
+
+    .nav-item {
+      display: block;
+      padding: 7px 16px;
+      font-size: 12px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      color: #c9d1d9;
+      text-decoration: none;
+      transition: all .15s
+    }
+
+    .nav-item:hover {
+      background: #2d3248;
+      color: #fff
+    }
+
+    .nav-item.active {
+      border-left-color: #3b82d4;
+      background: #2d3248;
+      color: #fff
+    }
+
+    .nav-sep {
+      height: 1px;
+      background: #2d3248;
+      margin: 8px 16px
+    }
+
+    /* MAIN */
+    .main {
+      flex: 1;
+      padding: 28px 28px 60px;
+      overflow: auto;
+      max-width: 100%
+    }
+
+    .page-header {
+      margin-bottom: 20px
+    }
+
+    .page-header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -.3px;
+      margin-bottom: 3px
+    }
+
+    .page-header p {
+      font-size: 12px;
+      color: #57606a
+    }
+
+    /* PANELS */
+    .panel {
+      display: none
+    }
+
+    .panel.active {
+      display: block
+    }
+
+    /* LEGEND */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-bottom: 20px;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px
+    }
+
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #57606a
+    }
+
+    .ldot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0
+    }
+
+    /* SECTION */
+    .sec-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: #57606a;
+      margin: 18px 0 7px
+    }
+
+    /* LANE */
+    .lane {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fff;
+      position: relative;
+      transition: box-shadow .2s
+    }
+
+    .lane:hover {
+      box-shadow: 0 2px 12px rgba(0, 0, 0, .07)
+    }
+
+    .lane-badge {
+      position: absolute;
+      top: -10px;
+      left: 12px;
+      background: #fff;
+      padding: 0 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase
+    }
+
+    /* BOX */
+    .box {
+      border-radius: 7px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.4;
+      cursor: default;
+      transition: transform .15s, box-shadow .15s;
+      position: relative
+    }
+
+    .box:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .1)
+    }
+
+    .box:hover .tip {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0)
+    }
+
+    .box strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 2px
+    }
+
+    .box .sub {
+      font-size: 10.5px;
+      color: #57606a
+    }
+
+    .box .file {
+      font-size: 10px;
+      color: #94a3b8;
+      display: block;
+      margin-top: 2px
+    }
+
+    /* COLOURS */
+    .bi {
+      background: #eef2ff;
+      border: 1.5px solid #c7d2fe
+    }
+
+    .bc {
+      background: #f0fdf4;
+      border: 1.5px solid #bbf7d0
+    }
+
+    .bs {
+      background: #fff7ed;
+      border: 1.5px solid #fed7aa
+    }
+
+    .br {
+      background: #eff6ff;
+      border: 1.5px solid #bfdbfe
+    }
+
+    .ba {
+      background: #fdf4ff;
+      border: 1.5px solid #e9d5ff
+    }
+
+    .bk {
+      background: #fff1f2;
+      border: 1.5px solid #fecdd3
+    }
+
+    .bg {
+      background: #fefce8;
+      border: 1.5px solid #fde68a
+    }
+
+    .bo {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac
+    }
+
+    .be {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1
+    }
+
+    .bl {
+      background: #fef3c7;
+      border: 1.5px solid #fcd34d
+    }
+
+    /* TOOLTIP */
+    .tip {
+      position: absolute;
+      z-index: 200;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      background: #1e2230;
+      color: #e2e8f0;
+      font-size: 11px;
+      line-height: 1.5;
+      padding: 10px 13px;
+      border-radius: 7px;
+      min-width: 230px;
+      max-width: 310px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .18s, transform .18s;
+      white-space: normal;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .35)
+    }
+
+    .tip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent;
+      border-top-color: #1e2230
+    }
+
+    .tip b {
+      color: #93c5fd;
+      display: block;
+      margin-bottom: 4px
+    }
+
+    .tip ul {
+      padding-left: 14px;
+      margin: 4px 0 0
+    }
+
+    .tip li {
+      margin-bottom: 2px
+    }
+
+    /* LAYOUTS */
+    .hrow {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start
+    }
+
+    .hrow.mid {
+      align-items: center
+    }
+
+    .hrow>.box {
+      flex: 1
+    }
+
+    .vcol {
+      display: flex;
+      flex-direction: column;
+      gap: 10px
+    }
+
+    .g2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    .g3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px
+    }
+
+    .g4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px
+    }
+
+    .g5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px
+    }
+
+    /* ARROWS */
+    .arr {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 18px;
+      margin: 4px 0;
+      user-select: none
+    }
+
+    .arrr {
+      display: flex;
+      align-items: center;
+      color: #94a3b8;
+      font-size: 14px;
+      padding: 0 2px;
+      flex-shrink: 0;
+      user-select: none
+    }
+
+    .rrf {
+      background: #3b82d4;
+      color: #fff;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+      user-select: none
+    }
+
+    /* FANOUT */
+    .fanout {
+      border: 1.5px dashed #c084fc;
+      border-radius: 10px;
+      padding: 12px 10px 10px;
+      position: relative;
+      flex: 1
+    }
+
+    .fanout-lbl {
+      position: absolute;
+      top: -9px;
+      left: 10px;
+      background: #fff;
+      padding: 0 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #9333ea;
+      letter-spacing: .5px;
+      text-transform: uppercase
+    }
+
+    /* CHIPS */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 5px
+    }
+
+    .chip {
+      border-radius: 4px;
+      font-size: 10px;
+      padding: 2px 7px;
+      white-space: nowrap
+    }
+
+    .cp {
+      background: #ede9fe;
+      border: 1px solid #c4b5fd;
+      color: #5b21b6
+    }
+
+    .cg {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #15803d
+    }
+
+    .cb {
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      color: #1d4ed8
+    }
+
+    .cy {
+      background: #fef9c3;
+      border: 1px solid #fde047;
+      color: #854d0e
+    }
+
+    .cr {
+      background: #ffe4e6;
+      border: 1px solid #fca5a5;
+      color: #be123c
+    }
+
+    /* FLOW BAR */
+    .flow-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 12px 14px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 11px
+    }
+
+    .fn {
+      padding: 5px 9px;
+      border-radius: 5px;
+      white-space: nowrap;
+      line-height: 1.3;
+      text-align: center
+    }
+
+    .fa {
+      color: #94a3b8;
+      font-size: 13px
+    }
+
+    /* TABLES */
+    .dtable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px
+    }
+
+    .dtable th {
+      background: #f7f8fa;
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 2px solid #e5e7eb;
+      font-weight: 600;
+      color: #57606a;
+      font-size: 11px;
+      letter-spacing: .3px;
+      text-transform: uppercase
+    }
+
+    .dtable td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #f0f0f0;
+      vertical-align: top
+    }
+
+    .dtable tr:last-child td {
+      border-bottom: none
+    }
+
+    .dtable tr:hover td {
+      background: #f7f8fa
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-block;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 600
+    }
+
+    .bhard {
+      background: #fee2e2;
+      color: #b91c1c
+    }
+
+    .bsoft {
+      background: #fef9c3;
+      color: #854d0e
+    }
+
+    .bok {
+      background: #dcfce7;
+      color: #15803d
+    }
+
+    /* INFO CARD */
+    .icard {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 14px
+    }
+
+    .icard h3 {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px
+    }
+
+    .icard p {
+      font-size: 12px;
+      color: #57606a;
+      line-height: 1.6
+    }
+
+    .icard code {
+      background: #f0f0f0;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 11px;
+      color: #1f2328;
+      font-family: monospace
+    }
+
+    /* SCORE BAR */
+    .srow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 11.5px
+    }
+
+    .slbl {
+      width: 115px;
+      text-align: right;
+      color: #57606a;
+      flex-shrink: 0
+    }
+
+    .swrap {
+      flex: 1;
+      background: #e5e7eb;
+      border-radius: 4px;
+      height: 10px;
+      overflow: hidden
+    }
+
+    .sbar {
+      height: 100%;
+      border-radius: 4px
+    }
+
+    .spct {
+      width: 32px;
+      text-align: right;
+      font-size: 10.5px;
+      color: #57606a;
+      flex-shrink: 0
+    }
+
+    /* METRIC CARDS */
+    .mcards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 6px
+    }
+
+    .mcard {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center
+    }
+
+    .mcard .mv {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 2px
+    }
+
+    .mcard .ml {
+      font-size: 10px;
+      color: #57606a
+    }
+
+    .mcard .mt {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 2px
+    }
+
+    /* STEP */
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #57606a
+    }
+
+    .stepnum {
+      background: #3b82d4;
+      color: #fff;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 1px
+    }
+
+    /* FOOTER */
+    footer {
+      margin-top: 40px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+
+    <!-- ═══ NAV ═══ -->
+    <nav class="nav">
+      <div class="nav-logo">Recruitment Intelligence</div>
+      <div class="nav-title">Architecture</div>
+      <a class="nav-item active" onclick="go('overview')">🗺&nbsp; Overview</a>
+      <a class="nav-item" onclick="go('dataflow')">🔀&nbsp; Data Flow</a>
+      <a class="nav-item" onclick="go('ingestion')">📥&nbsp; Ingestion</a>
+      <a class="nav-item" onclick="go('retrieval')">🔍&nbsp; Retrieval</a>
+      <a class="nav-item" onclick="go('agents')">🤖&nbsp; Agent Graph</a>
+      <a class="nav-item" onclick="go('guardrails')">🛡&nbsp; Guardrails</a>
+      <a class="nav-item" onclick="go('evaluation')">📊&nbsp; Evaluation</a>
+      <a class="nav-item" onclick="go('apiui')">⚡&nbsp; API &amp; UI</a>
+      <div class="nav-sep"></div>
+      <div class="nav-title">Reference</div>
+      <a class="nav-item" onclick="go('models')">🧠&nbsp; LLMs &amp; Embeddings</a>
+      <a class="nav-item" onclick="go('security')">🔒&nbsp; Security</a>
+      <a class="nav-item" onclick="go('perf')">🚀&nbsp; Performance</a>
+    </nav>
+
+    <!-- ═══ MAIN ═══ -->
+    <div class="main">
+      <div class="page-header">
+        <h1>Recruitment Intelligence</h1>
+        <p>Interactive architecture — click sections in the nav, hover any box for details.</p>
+      </div>
+
+      <!-- ══════════ OVERVIEW ══════════ -->
+      <div id="panel-overview" class="panel active">
+        <div class="legend">
+          <div class="leg">
+            <div class="ldot" style="background:#a5b4fc"></div>Input
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#86efac"></div>Ingestion
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#fed7aa"></div>Storage
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#93c5fd"></div>Retrieval
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#d8b4fe"></div>Agents (LangGraph)
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#fca5a5"></div>Ranking
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#fde68a"></div>Guardrails
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#c084fc"></div>Bias Audit
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#fcd34d"></div>LLM / Embedding
+          </div>
+          <div class="leg">
+            <div class="ldot" style="background:#cbd5e1"></div>Evaluation
+          </div>
+        </div>
+
+        <!-- 1. INGESTION -->
+        <div class="sec-label">① Ingestion Pipeline</div>
+        <div class="lane">
+          <span class="lane-badge" style="color:#16a34a">ingestion/</span>
+          <div class="hrow mid">
+            <div class="box bi" style="flex:0 0 128px">
+              <strong>Resume Sources</strong>
+              <div class="sub">PDF · DOCX · TXT<br>HTML · JSON · CSV<br>Paste / Upload</div>
+              <div class="tip"><b>Supported Formats</b>
+                <ul>
+                  <li>PDF — PyMuPDF primary; pdfplumber fallback</li>
+                  <li>DOCX — python-docx</li>
+                  <li>TXT/MD — encoding-tolerant</li>
+                  <li>HTML — script/style stripped</li>
+                  <li>JSON — JSON Resume schema</li>
+                  <li>CSV — gzip + latin-1/cp1252 auto-detected</li>
+                  <li>Pasted text — gpt-4o-mini field extraction</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bc">
+              <strong>Parser</strong><span class="file">parser.py</span>
+              <div class="sub">LLM field extraction<br>Location inference<br>YOE → int ≥ 0</div>
+              <div class="tip"><b>parser.py</b>
+                <ul>
+                  <li>Multi-format resume parsing</li>
+                  <li>gpt-4o-mini for structured field extraction</li>
+                  <li>Location inferred from college/university city if explicit missing</li>
+                  <li>YOE always resolved to non-negative int</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bc">
+              <strong>Cleaner &amp; Dedup</strong><span class="file">cleaner.py</span>
+              <div class="sub">Unicode NFC · skill aliasing<br>Email-based dedup<br>Location lower-cased</div>
+              <div class="tip"><b>cleaner.py</b>
+                <ul>
+                  <li>NFC Unicode normalisation</li>
+                  <li>Skill vocabulary aliasing (ML ↔ machine learning)</li>
+                  <li>Email-based duplicate detection</li>
+                  <li>Location lower-cased for consistent filter matching</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bc">
+              <strong>Chunker</strong><span class="file">chunking.py</span>
+              <div class="sub">500 tok / 100 overlap<br>RecursiveCharText<br>Splitter (cached)</div>
+              <div class="tip"><b>chunking.py</b>
+                <ul>
+                  <li>RecursiveCharacterTextSplitter — 500 tokens, 100 overlap</li>
+                  <li>Splitter instance cached with lru_cache</li>
+                  <li>100-token overlap preserves cross-boundary context</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bl">
+              <strong>Embedder</strong><span class="file">embeddings.py</span>
+              <div class="sub">text-embedding-3-small<br>1 536 dims · batched</div>
+              <div class="tip"><b>embeddings.py</b>
+                <ul>
+                  <li>OpenAI text-embedding-3-small</li>
+                  <li>1 536-dimensional dense vectors</li>
+                  <li>Batched API calls</li>
+                  <li>Single shared OpenAI client via lru_cache</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="arr">↓ stored to</div>
+          <div class="g3">
+            <div class="box bs">
+              <strong>ChromaDB</strong><span class="file">data/chroma/ · vector_store.py</span>
+              <div class="sub">Persistent cosine store<br>location + YOE metadata<br>PersistentClient (cached)</div>
+              <div class="tip"><b>ChromaDB Vector Store</b>
+                <ul>
+                  <li>Cosine similarity search</li>
+                  <li>Chunk metadata: location, years_of_experience, candidate_id</li>
+                  <li>$eq / $gte / $and where clauses</li>
+                  <li>PersistentClient + collection cached with lru_cache</li>
+                </ul>
+              </div>
+            </div>
+            <div class="box bs">
+              <strong>BM25 Index</strong><span class="file">bm25_search.py</span>
+              <div class="sub">BM25Okapi · in-memory<br>Lazy rebuild (dirty flag)<br>Candidate-id allowlist</div>
+              <div class="tip"><b>BM25 Keyword Index</b>
+                <ul>
+                  <li>BM25Okapi from rank-bm25</li>
+                  <li>In-memory — rebuilt lazily before next search</li>
+                  <li>Dirty flag set on every ingest to defer rebuild</li>
+                  <li>Candidate-id allowlist for metadata pre-filtering</li>
+                </ul>
+              </div>
+            </div>
+            <div class="box bs">
+              <strong>SQLite Candidate Store</strong><span class="file">data/candidates.db · candidate_store.py</span>
+              <div class="sub">Serialised Candidate objects<br>Warm-start on restart<br>No re-embedding needed</div>
+              <div class="tip"><b>SQLite Warm-Start Store</b>
+                <ul>
+                  <li>Persists full Candidate Pydantic objects</li>
+                  <li>Loaded on startup → restores in-memory catalog</li>
+                  <li>BM25 rebuilt once from restored resume_text values</li>
+                  <li>ChromaDB embeddings reused — no re-embedding</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. GUARDRAILS + JOB AGENT -->
+        <div class="sec-label">② Query Entry — Guardrails &amp; Job Understanding</div>
+        <div class="lane">
+          <span class="lane-badge" style="color:#ca8a04">guardrails/ · agents/job_agent.py</span>
+          <div class="hrow mid">
+            <div class="box bi" style="flex:0 0 128px">
+              <strong>Job Description</strong>
+              <div class="sub">Streamlit UI<br>FastAPI POST<br>/match-candidates</div>
+              <div class="tip"><b>Entry Points</b>
+                <ul>
+                  <li>Streamlit: typed into search box</li>
+                  <li>FastAPI: POST /match-candidates JSON body</li>
+                  <li>Pydantic validator rejects violations at HTTP parse (422)</li>
+                  <li>Pipeline re-validates for programmatic callers (400)</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bg" style="flex:2">
+              <strong>Query Guardrails</strong><span class="file">guardrails/query_guardrails.py</span>
+              <div class="sub">9 sequential checks — hard fail → GuardrailViolation · soft warn → logged</div>
+              <div class="chips">
+                <span class="chip cr">Type/Empty</span><span class="chip cr">Length 20–8000</span><span
+                  class="chip cr">Unicode</span><span class="chip cr">Prompt Injection</span><span
+                  class="chip cr">Jailbreak</span><span class="chip cr">Script/SQL</span><span class="chip cy">PII
+                  (soft)</span><span class="chip cr">Topic Relevance</span><span class="chip cr">Repetition</span>
+              </div>
+              <div class="tip"><b>guardrails/query_guardrails.py</b>
+                <ul>
+                  <li>Two enforcement layers: Pydantic field_validator (422) + pipeline step 0 (400)</li>
+                  <li>Unicode: null bytes stripped, NFC-normalised (homoglyph prevention)</li>
+                  <li>Prompt injection: role-hijack, delimiter injection, instruction-override</li>
+                  <li>Jailbreak: DAN, uncensored/developer mode, bypass-safety phrases</li>
+                  <li>Script: &lt;script&gt;, javascript:, shell subshells, SQL SELECT/DROP/UNION, PHP</li>
+                  <li>PII: SSN, credit card, password: tokens — soft warn only</li>
+                  <li>Topic: requires ≥1 recruitment-domain keyword</li>
+                  <li>Repetition: rejects if &gt;60% of non-space chars are identical</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bl" style="flex:1.2">
+              <strong>Job Understanding Agent</strong><span class="file">agents/job_agent.py</span>
+              <div class="sub">gpt-4o-mini<br>→ JobRequirement:<br>skills, location, min_yoe</div>
+              <div class="tip"><b>JobUnderstandingAgent</b>
+                <ul>
+                  <li>Model: gpt-4o-mini</li>
+                  <li>Extracts structured JobRequirement from free-text JD</li>
+                  <li>Outputs: required_skills, location (city lower-cased), min_years_of_experience</li>
+                  <li>Used to build metadata pre-filter for both retrieval legs</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. RETRIEVAL -->
+        <div class="sec-label">③ Metadata Pre-filtering &amp; Hybrid Retrieval</div>
+        <div class="lane">
+          <span class="lane-badge" style="color:#2563eb">retrieval/</span>
+          <div class="hrow mid">
+            <div class="box br">
+              <strong>Metadata Pre-filter</strong>
+              <div class="sub">Location ($eq)<br>YOE ($gte)<br>Both legs filtered</div>
+              <div class="tip"><b>Metadata Pre-filtering</b>
+                <ul>
+                  <li>ChromaDB: where clause — $eq location, $gte YOE</li>
+                  <li>BM25: candidate-id allowlist from in-memory store</li>
+                  <li>Both legs enforce identical constraints</li>
+                  <li>Empty-location candidates excluded when filter active</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box br">
+              <strong>Semantic Search</strong><span class="file">vector_store.py</span>
+              <div class="sub">Cosine k-NN · top-20</div>
+              <div class="tip"><b>Semantic Retrieval</b>
+                <ul>
+                  <li>Query embedded with text-embedding-3-small</li>
+                  <li>ChromaDB cosine similarity search</li>
+                  <li>Metadata where clause applied simultaneously</li>
+                  <li>Returns top-20 candidate chunks</li>
+                </ul>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0;padding:0 4px">
+              <div class="rrf">RRF</div>
+              <div style="font-size:9px;color:#3b82d4;font-weight:700">⊕</div>
+            </div>
+            <div class="box br">
+              <strong>BM25 Search</strong><span class="file">bm25_search.py</span>
+              <div class="sub">BM25Okapi rank<br>Allowlist filtered · top-20</div>
+              <div class="tip"><b>BM25 Keyword Retrieval</b>
+                <ul>
+                  <li>BM25Okapi full-text scoring over resume_text</li>
+                  <li>Candidate-id allowlist enforces metadata filter</li>
+                  <li>Returns top-20 candidate hits</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box br">
+              <strong>Hybrid RRF Fusion</strong><span class="file">hybrid_search.py</span>
+              <div class="sub">score = Σ 1/(60+rank)<br>Range: 0 – ~0.033</div>
+              <div class="tip"><b>Reciprocal Rank Fusion</b>
+                <ul>
+                  <li>score(d) = Σ 1/(k + rank(d)), k=60</li>
+                  <li>Candidates in both legs score higher</li>
+                  <li>Single-leg candidates still scored</li>
+                  <li>Max score ≈ 0.033 (rank #1 in both legs)</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bl">
+              <strong>Reranker</strong><span class="file">reranker.py</span>
+              <div class="sub">gpt-4o-mini<br>ThreadPoolExecutor<br>top-10 selected</div>
+              <div class="tip"><b>LLM Reranker</b>
+                <ul>
+                  <li>Model: gpt-4o-mini</li>
+                  <li>All candidates scored concurrently via ThreadPoolExecutor</li>
+                  <li>Relevance score against job description</li>
+                  <li>Narrows to top-10 for agent evaluation</li>
+                  <li>retrieved_chunks stored on each hit</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. AGENTS -->
+        <div class="sec-label">④ LangGraph Multi-Agent Evaluation Graph</div>
+        <div class="lane">
+          <span class="lane-badge" style="color:#9333ea">agents/graph.py — StateGraph per candidate</span>
+          <div class="hrow mid" style="margin-bottom:10px">
+            <div class="box ba" style="flex:0 0 128px;text-align:center">
+              <strong>route_node</strong>
+              <div class="sub">Init output slots<br>Conditional edge fires</div>
+              <div class="tip"><b>route_node</b>
+                <ul>
+                  <li>Initialises all per-agent output dict slots to {}</li>
+                  <li>_route_edge fires: rrf_score &lt; 0.005 → skip</li>
+                  <li>rrf_score ≥ 0.005 → Send × 5 parallel fan-out</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+              <div style="font-size:10px;color:#9333ea;font-weight:700;text-align:center">Conditional edge — rrf_score
+                &lt; 0.005?</div>
+              <div class="hrow mid" style="gap:8px">
+                <div class="box bk" style="flex:0 0 108px;text-align:center">
+                  <strong>skip_node</strong>
+                  <div class="sub">No LLM calls<br>skipped = True<br>Filtered from results</div>
+                  <div class="tip"><b>skip_node</b>
+                    <ul>
+                      <li>Short-circuit for near-zero RRF candidates</li>
+                      <li>No LLM calls made — pure cost saving</li>
+                      <li>Pipeline excludes skipped=True candidates from output</li>
+                    </ul>
+                  </div>
+                </div>
+                <div style="color:#94a3b8;font-size:11px;flex-shrink:0">or</div>
+                <div class="fanout">
+                  <span class="fanout-lbl">Parallel fan-out — Send × 5 — gpt-4o</span>
+                  <div class="g5">
+                    <div class="box ba" style="text-align:center">
+                      <strong>skill</strong>
+                      <div class="sub">Skill Match<br><b style="color:#9333ea">40%</b></div>
+                      <div class="tip"><b>SkillMatchingAgent — gpt-4o</b>
+                        <ul>
+                          <li>Compares candidate skills vs JD required skills</li>
+                          <li>Outputs: skill_score (0–1), missing_skills, required_skills_matched</li>
+                          <li>Weight: 40% of final score</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="box ba" style="text-align:center">
+                      <strong>exp</strong>
+                      <div class="sub">Experience<br><b style="color:#9333ea">25%</b></div>
+                      <div class="tip"><b>ExperienceEvaluationAgent — gpt-4o</b>
+                        <ul>
+                          <li>Evaluates depth and relevance of career history</li>
+                          <li>Outputs: experience_score, career_progression</li>
+                          <li>Weight: 25% of final score</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="box ba" style="text-align:center">
+                      <strong>tech</strong>
+                      <div class="sub">Technical<br><b style="color:#9333ea">20%</b></div>
+                      <div class="tip"><b>TechnicalEvaluationAgent — gpt-4o</b>
+                        <ul>
+                          <li>Assesses technical depth and domain proficiency</li>
+                          <li>Outputs: technical_score</li>
+                          <li>Weight: 20% of final score</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="box ba" style="text-align:center">
+                      <strong>judge</strong>
+                      <div class="sub">LLM Judge<br><b style="color:#9333ea">10%</b></div>
+                      <div class="tip"><b>LLMJudgeAgent — gpt-4o</b>
+                        <ul>
+                          <li>Holistic evaluation of overall fit</li>
+                          <li>Outputs: judge_score, key_strengths, key_weaknesses</li>
+                          <li>Weight: 10% of final score</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="box ba" style="text-align:center">
+                      <strong>culture</strong>
+                      <div class="sub">Culture Fit<br><b style="color:#9333ea">5%</b></div>
+                      <div class="tip"><b>CultureFitAgent — gpt-4o</b>
+                        <ul>
+                          <li>Evaluates alignment with culture signals in JD</li>
+                          <li>Outputs: culture_score</li>
+                          <li>Weight: 5% of final score</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="arr">↓ fan-in — all 5 complete → rank fires</div>
+          <div class="hrow mid">
+            <div class="box bk" style="flex:1">
+              <strong>rank_node</strong><span class="file">ranking_agent.py</span>
+              <div class="sub">Deterministic weighted formula → CandidateScore · carries retrieved_chunks</div>
+              <div class="chips">
+                <span class="chip cp">Skill 40%</span><span class="chip cp">Exp 25%</span><span class="chip cp">Tech
+                  20%</span><span class="chip cp">Judge 10%</span><span class="chip cp">Culture 5%</span>
+              </div>
+              <div class="tip"><b>rank_node — deterministic</b>
+                <ul>
+                  <li>final_score = 0.40×skill + 0.25×exp + 0.20×tech + 0.10×judge + 0.05×culture</li>
+                  <li>Assembles CandidateScore from all agent output dicts</li>
+                  <li>Stores retrieved_chunks — no re-retrieval at eval time</li>
+                  <li>Collects strengths / weaknesses / missing_skills</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box bl" style="flex:1">
+              <strong>recommendation_node</strong><span class="file">recommendation_agent.py</span>
+              <div class="sub">gpt-4o-mini · sequential after rank<br>Strong Hire / Hire / Consider / Do Not Hire +
+                narrative</div>
+              <div class="tip"><b>RecommendationAgent — gpt-4o-mini</b>
+                <ul>
+                  <li>Runs after rank_node (sequential)</li>
+                  <li>Generates plain-English recruiter summary</li>
+                  <li>Assigns hire recommendation label</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. BIAS AUDIT -->
+        <div class="sec-label">⑤ Fairness Audit — Integrated Bias Detection</div>
+        <div class="lane">
+          <span class="lane-badge" style="color:#7c3aed">agents/bias_agent.py</span>
+          <div class="hrow mid">
+            <div class="box ba" style="flex:0 0 128px;text-align:center">
+              <strong>Ranked Results</strong>
+              <div class="sub">top_k_final<br>candidates</div>
+              <div class="tip"><b>Input to Bias Audit</b>
+                <ul>
+                  <li>The same final ranked list produced by Step ④</li>
+                  <li>audit_ranked() receives list[RankedCandidate]</li>
+                  <li>Audit runs after ranking — never before</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box ba" style="flex:2">
+              <strong>BiasDetectionAgent.audit_ranked()</strong><span class="file">agents/bias_agent.py</span>
+              <div class="sub">gpt-4o · ThreadPoolExecutor (max 3) · preserves ranked order</div>
+              <div class="chips">
+                <span class="chip cp">Gender indicators</span><span class="chip cp">Age framing</span><span
+                  class="chip cp">Language / accent bias</span>
+              </div>
+              <div class="tip"><b>BiasDetectionAgent — pipeline Step 7</b>
+                <ul>
+                  <li>Model: gpt-4o · temperature 0</li>
+                  <li>One audit() call per candidate, parallelised via ThreadPoolExecutor(max_workers=3)</li>
+                  <li>Prompt sends only recommendation, summary, strengths, weaknesses — no name or location
+                    (PII-stripped)</li>
+                  <li>Returns list[BiasAuditResult] in original rank order</li>
+                  <li>Failures fallback gracefully — audit_summary set to error message</li>
+                </ul>
+              </div>
+            </div>
+            <div class="arrr">→</div>
+            <div class="box ba" style="flex:1">
+              <strong>BiasAuditResult</strong><span class="file">models.py</span>
+              <div class="sub">Typed Pydantic model<br>bias_detected · severity<br>fairness_score · 0–10</div>
+              <div class="tip"><b>BiasAuditResult fields</b>
+                <ul>
+                  <li>bias_detected: bool</li>
+                  <li>bias_types: list[str]</li>
+                  <li>severity: none | low | medium | high</li>
+                  <li>fairness_score: float (0–10, 10 = fully fair)</li>
+                  <li>flagged_statements: list[str]</li>
+                  <li>recommendations: list[str]</li>
+                  <li>audit_summary: str</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. OUTPUT -->
+        <div class="sec-label">⑥ Output Layer</div>
+        <div class="g2">
+          <div class="lane" style="margin:0">
+            <span class="lane-badge" style="color:#16a34a">streamlit/ · api/</span>
+            <div class="vcol">
+              <div class="box bo">
+                <strong>Streamlit UI</strong><span class="file">streamlit/app.py — :8501</span>
+                <div class="sub">Candidate Search · Details · Analytics · Eval Dashboard</div>
+                <div class="tip"><b>Streamlit UI — 3 pages</b>
+                  <ul>
+                    <li>Candidate Search: full pipeline · live st.status log · score charts · Fairness Audit panel</li>
+                    <li>Candidate Details: skills · experience · radar chart</li>
+                    <li>Analytics Dashboard: Plotly — top skills · industry · funnel · skills-gap</li>
+                    <li>Sidebar: ingest via CSV / dir / file upload / paste text</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="box bo">
+                <strong>FastAPI Backend</strong><span class="file">api/main.py — :8000</span>
+                <div class="sub">6 REST endpoints · 127.0.0.1 only · /docs · bias_audit in response</div>
+                <div class="tip"><b>FastAPI — api/main.py</b>
+                  <ul>
+                    <li>GET /health · POST /upload-resume · POST /ingest</li>
+                    <li>POST /match-candidates · GET /candidate/{id} · GET /analytics</li>
+                    <li>/match-candidates response now includes <code>bias_audit</code> array</li>
+                    <li>CORS: 127.0.0.1:8501 only · Bound to 127.0.0.1</li>
+                    <li>Interactive docs at :8000/docs</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lane" style="margin:0">
+            <span class="lane-badge" style="color:#475569">evaluation/</span>
+            <div class="vcol">
+              <div class="box be">
+                <strong>Post-Search Metrics</strong><span class="file">evaluation/metrics.py</span>
+                <div class="sub">No LLM · instant after every search<br>Recall@K · Precision@K · NDCG · MRR · skill
+                  coverage</div>
+                <div class="tip"><b>compute_search_eval() — zero-latency</b>
+                  <ul>
+                    <li>Runs automatically after every candidate search</li>
+                    <li>Recall@K, Precision@K, NDCG, MRR</li>
+                    <li>Skill coverage — fuzzy: exact, substring, word, initialism</li>
+                    <li>Score distribution (5 buckets) · Hire recommendation breakdown</li>
+                    <li>No LLM calls — fully deterministic</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="box be">
+                <strong>DeepEval Benchmark</strong><span class="file">evaluation/deepeval_runner.py</span>
+                <div class="sub">Manual trigger · gpt-4o judge · 5 metrics · JSON persistence</div>
+                <div class="tip"><b>DeepEval Benchmark</b>
+                  <ul>
+                    <li>Ground truth: gpt-4o, 3× parallel (ThreadPoolExecutor)</li>
+                    <li>AnswerRelevancy ≥ 0.7 · Faithfulness ≥ 0.7 · ContextualRecall ≥ 0.5</li>
+                    <li>Bias ≤ 0.5 · Toxicity ≤ 0.5</li>
+                    <li>Results → data/eval_results/eval_*.json</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FLOW SUMMARY -->
+        <div class="sec-label">End-to-End Request Flow</div>
+        <div class="flow-bar">
+          <span class="fn bi">Job Description</span><span class="fa">→</span>
+          <span class="fn bg">Guardrails<br><small style="color:#57606a">9 checks</small></span><span
+            class="fa">→</span>
+          <span class="fn bl">Job Agent<br><small style="color:#57606a">gpt-4o-mini</small></span><span
+            class="fa">→</span>
+          <span class="fn br">Meta Filter</span><span class="fa">→</span>
+          <span class="fn br">Semantic ⊕ BM25<br><small style="color:#57606a">RRF fusion</small></span><span
+            class="fa">→</span>
+          <span class="fn bl">Reranker<br><small style="color:#57606a">gpt-4o-mini</small></span><span
+            class="fa">→</span>
+          <span class="fn ba">5× Agents<br><small style="color:#57606a">gpt-4o ‖</small></span><span class="fa">→</span>
+          <span class="fn bk">Rank + Recommend</span><span class="fa">→</span>
+          <span class="fn ba" style="border:1.5px solid #c084fc">Bias Audit<br><small style="color:#57606a">gpt-4o
+              ‖</small></span><span class="fa">→</span>
+          <span class="fn bo">Streamlit / API</span>
+        </div>
+      </div>
+
+      <!-- ══════════ DATA FLOW DIAGRAM ══════════ -->
+      <div id="panel-dataflow" class="panel">
+        <div class="icard">
+          <h3>End-to-End Data Flow</h3>
+          <p>How data moves through the system — from raw resume files and job descriptions all the way to ranked,
+            bias-audited candidate results. Each column represents a logical stage; arrows show the direction of data
+            movement. Hover boxes for detail.</p>
+        </div>
+
+        <!-- ── SVG DATA FLOW DIAGRAM ── -->
+        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:18px 14px;overflow-x:auto;margin-bottom:14px">
+          <svg viewBox="0 0 980 680" xmlns="http://www.w3.org/2000/svg"
+            style="width:100%;max-width:980px;display:block;margin:0 auto;font-family:-apple-system,'Segoe UI',system-ui,sans-serif">
+
+            <!-- ── column header backgrounds ── -->
+            <rect x="2"   y="0" width="130" height="680" rx="6" fill="#eef2ff" opacity=".45"/>
+            <rect x="138" y="0" width="150" height="680" rx="6" fill="#f0fdf4" opacity=".45"/>
+            <rect x="294" y="0" width="160" height="680" rx="6" fill="#fff7ed" opacity=".45"/>
+            <rect x="460" y="0" width="150" height="680" rx="6" fill="#eff6ff" opacity=".45"/>
+            <rect x="616" y="0" width="168" height="680" rx="6" fill="#fdf4ff" opacity=".45"/>
+            <rect x="790" y="0" width="188" height="680" rx="6" fill="#f0fdf4" opacity=".45"/>
+
+            <!-- ── column headers ── -->
+            <text x="67"  y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4338ca" letter-spacing=".6">INPUT</text>
+            <text x="213" y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d" letter-spacing=".6">INGESTION</text>
+            <text x="374" y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#c2410c" letter-spacing=".6">STORAGE</text>
+            <text x="535" y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8" letter-spacing=".6">RETRIEVAL</text>
+            <text x="700" y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7c3aed" letter-spacing=".6">AGENTS</text>
+            <text x="884" y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d" letter-spacing=".6">OUTPUT</text>
+
+            <!-- ════════════════ INGESTION PATH ════════════════ -->
+
+            <!-- Resume Sources box -->
+            <rect x="8"   y="36" width="118" height="64" rx="6" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+            <text x="67"  y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Resume Sources</text>
+            <text x="67"  y="68" text-anchor="middle" font-size="9.5"  fill="#57606a">PDF · DOCX · TXT</text>
+            <text x="67"  y="80" text-anchor="middle" font-size="9.5"  fill="#57606a">HTML · JSON · CSV</text>
+            <text x="67"  y="92" text-anchor="middle" font-size="9.5"  fill="#57606a">Paste / Upload</text>
+
+            <!-- arrow: Resume Sources → Parser -->
+            <line x1="126" y1="68" x2="142" y2="68" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Parser box -->
+            <rect x="144" y="36" width="136" height="64" rx="6" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+            <text x="212" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Parser</text>
+            <text x="212" y="68" text-anchor="middle" font-size="9" fill="#57606a">parser.py</text>
+            <text x="212" y="80" text-anchor="middle" font-size="9" fill="#57606a">LLM field extraction</text>
+            <text x="212" y="92" text-anchor="middle" font-size="9" fill="#57606a">YOE · location infer</text>
+
+            <!-- arrow: Parser → Cleaner -->
+            <line x1="280" y1="68" x2="296" y2="68" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Cleaner & Dedup box -->
+            <rect x="298" y="36" width="148" height="64" rx="6" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+            <text x="372" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Cleaner &amp; Dedup</text>
+            <text x="372" y="68" text-anchor="middle" font-size="9" fill="#57606a">cleaner.py</text>
+            <text x="372" y="80" text-anchor="middle" font-size="9" fill="#57606a">NFC · skill aliasing</text>
+            <text x="372" y="92" text-anchor="middle" font-size="9" fill="#57606a">email dedup · lower</text>
+
+            <!-- arrow: Cleaner → Chunker -->
+            <line x1="446" y1="68" x2="462" y2="68" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Chunker box -->
+            <rect x="464" y="36" width="142" height="64" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="535" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Chunker</text>
+            <text x="535" y="68" text-anchor="middle" font-size="9" fill="#57606a">chunking.py</text>
+            <text x="535" y="80" text-anchor="middle" font-size="9" fill="#57606a">500 tok / 100 overlap</text>
+            <text x="535" y="92" text-anchor="middle" font-size="9" fill="#57606a">RecursiveCharText</text>
+
+            <!-- arrow: Chunker → Embedder -->
+            <line x1="606" y1="68" x2="622" y2="68" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Embedder box -->
+            <rect x="622" y="36" width="154" height="64" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+            <text x="699" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Embedder</text>
+            <text x="699" y="68" text-anchor="middle" font-size="9" fill="#57606a">embeddings.py</text>
+            <text x="699" y="80" text-anchor="middle" font-size="9" fill="#57606a">text-embedding-3-small</text>
+            <text x="699" y="92" text-anchor="middle" font-size="9" fill="#57606a">1 536 dims · batched</text>
+
+            <!-- arrow: Embedder → ChromaDB (down-right) -->
+            <path d="M776,68 L840,68 L840,156" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+
+            <!-- ════════ STORAGE LAYER (col 3 / orange) ════════ -->
+
+            <!-- ChromaDB box -->
+            <rect x="796" y="160" width="172" height="60" rx="6" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+            <text x="882" y="179" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">ChromaDB</text>
+            <text x="882" y="193" text-anchor="middle" font-size="9" fill="#57606a">vector_store.py</text>
+            <text x="882" y="207" text-anchor="middle" font-size="9" fill="#57606a">cosine · location+YOE meta</text>
+
+            <!-- BM25 Index box -->
+            <rect x="796" y="238" width="172" height="60" rx="6" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+            <text x="882" y="257" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">BM25 Index</text>
+            <text x="882" y="271" text-anchor="middle" font-size="9" fill="#57606a">bm25_search.py</text>
+            <text x="882" y="285" text-anchor="middle" font-size="9" fill="#57606a">BM25Okapi · in-memory</text>
+
+            <!-- SQLite box -->
+            <rect x="796" y="316" width="172" height="60" rx="6" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+            <text x="882" y="335" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">SQLite Store</text>
+            <text x="882" y="349" text-anchor="middle" font-size="9" fill="#57606a">candidate_store.py</text>
+            <text x="882" y="363" text-anchor="middle" font-size="9" fill="#57606a">full Candidate objects</text>
+
+            <!-- arrow: Embedder → BM25 (path via bottom) -->
+            <path d="M776,90 L820,90 L820,268" stroke="#94a3b8" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+            <!-- arrow: Cleaner → SQLite (path below) -->
+            <path d="M372,100 L372,380 L796,380 L796,346" stroke="#94a3b8" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+            <!-- ════════════════ QUERY / GUARDRAILS PATH ════════════════ -->
+
+            <!-- Job Description box -->
+            <rect x="8"   y="430" width="118" height="60" rx="6" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+            <text x="67"  y="450" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Job Description</text>
+            <text x="67"  y="464" text-anchor="middle" font-size="9" fill="#57606a">Streamlit / FastAPI</text>
+            <text x="67"  y="478" text-anchor="middle" font-size="9" fill="#57606a">POST /match-candidates</text>
+
+            <!-- arrow: JD → Guardrails -->
+            <line x1="126" y1="460" x2="142" y2="460" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Guardrails box -->
+            <rect x="144" y="430" width="136" height="60" rx="6" fill="#fefce8" stroke="#fde68a" stroke-width="1.5"/>
+            <text x="212" y="450" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Query Guardrails</text>
+            <text x="212" y="464" text-anchor="middle" font-size="9" fill="#57606a">query_guardrails.py</text>
+            <text x="212" y="478" text-anchor="middle" font-size="9" fill="#57606a">9 checks · hard/soft</text>
+
+            <!-- arrow: Guardrails → Job Agent -->
+            <line x1="280" y1="460" x2="296" y2="460" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Job Understanding Agent box -->
+            <rect x="298" y="430" width="148" height="60" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+            <text x="372" y="449" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Job Agent</text>
+            <text x="372" y="463" text-anchor="middle" font-size="9" fill="#57606a">job_agent.py</text>
+            <text x="372" y="477" text-anchor="middle" font-size="9" fill="#57606a">gpt-4o-mini</text>
+            <text x="372" y="491" text-anchor="middle" font-size="9" fill="#57606a">→ JobRequirement</text>
+
+            <!-- arrow: Job Agent → Meta Filter -->
+            <line x1="446" y1="460" x2="462" y2="460" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Meta Filter box -->
+            <rect x="464" y="430" width="142" height="60" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="535" y="449" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Metadata Filter</text>
+            <text x="535" y="463" text-anchor="middle" font-size="9" fill="#57606a">pipeline.py</text>
+            <text x="535" y="477" text-anchor="middle" font-size="9" fill="#57606a">location $eq</text>
+            <text x="535" y="491" text-anchor="middle" font-size="9" fill="#57606a">YOE $gte</text>
+
+            <!-- arrow: Meta Filter → Semantic Search -->
+            <line x1="606" y1="460" x2="622" y2="460" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- ════════ RETRIEVAL LAYER ════════ -->
+
+            <!-- Semantic Search box -->
+            <rect x="622" y="430" width="154" height="40" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="699" y="447" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Semantic Search</text>
+            <text x="699" y="462" text-anchor="middle" font-size="9" fill="#57606a">vector_store.py · top-20</text>
+
+            <!-- BM25 Search box (below Semantic) -->
+            <rect x="622" y="480" width="154" height="40" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="699" y="497" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">BM25 Search</text>
+            <text x="699" y="512" text-anchor="middle" font-size="9" fill="#57606a">bm25_search.py · top-20</text>
+
+            <!-- arrow: from Meta Filter down to BM25 Search -->
+            <path d="M535,490 L535,500 L622,500" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+
+            <!-- arrows: ChromaDB → Semantic -->
+            <path d="M796,185 L760,185 L760,450 L776,450" stroke="#c7d2fe" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+            <!-- arrow: BM25 Index → BM25 Search -->
+            <path d="M796,268 L755,268 L755,500 L776,500" stroke="#fed7aa" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+            <!-- RRF Fusion box -->
+            <rect x="622" y="534" width="154" height="40" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="699" y="551" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">RRF Fusion</text>
+            <text x="699" y="566" text-anchor="middle" font-size="9" fill="#57606a">hybrid_search.py · Σ 1/(60+r)</text>
+
+            <!-- arrows into RRF -->
+            <line x1="699" y1="470" x2="699" y2="479" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+            <line x1="699" y1="520" x2="699" y2="533" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Reranker box -->
+            <rect x="622" y="588" width="154" height="40" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+            <text x="699" y="605" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Reranker</text>
+            <text x="699" y="619" text-anchor="middle" font-size="9" fill="#57606a">reranker.py · gpt-4o-mini · top-10</text>
+
+            <!-- arrow: RRF → Reranker -->
+            <line x1="699" y1="574" x2="699" y2="587" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- ════════ AGENTS / SCORING LAYER ════════ -->
+
+            <!-- 5 eval agents box -->
+            <rect x="462" y="540" width="148" height="52" rx="6" fill="#fdf4ff" stroke="#e9d5ff" stroke-width="1.5"/>
+            <text x="536" y="558" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">5× Eval Agents</text>
+            <text x="536" y="572" text-anchor="middle" font-size="9" fill="#57606a">graph.py · gpt-4o ‖</text>
+            <text x="536" y="584" text-anchor="middle" font-size="9" fill="#57606a">skill·exp·tech·judge·culture</text>
+
+            <!-- arrow: Reranker → Eval Agents (left) -->
+            <path d="M622,608 L536,608 L536,592" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+
+            <!-- Rank Node box -->
+            <rect x="462" y="608" width="148" height="40" rx="6" fill="#fff1f2" stroke="#fecdd3" stroke-width="1.5"/>
+            <text x="536" y="625" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Rank Node</text>
+            <text x="536" y="640" text-anchor="middle" font-size="9" fill="#57606a">ranking_agent.py · deterministic</text>
+
+            <!-- arrow: 5× agents → rank -->
+            <line x1="536" y1="592" x2="536" y2="607" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Recommendation Agent box -->
+            <rect x="298" y="540" width="148" height="52" rx="6" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+            <text x="372" y="558" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Recommend Agent</text>
+            <text x="372" y="572" text-anchor="middle" font-size="9" fill="#57606a">recommendation_agent.py</text>
+            <text x="372" y="584" text-anchor="middle" font-size="9" fill="#57606a">gpt-4o-mini · hire label</text>
+
+            <!-- arrow: rank → recommend (left) -->
+            <path d="M462,628 L372,628 L372,592" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+
+            <!-- Bias Agent box -->
+            <rect x="144" y="540" width="136" height="52" rx="6" fill="#fdf4ff" stroke="#e9d5ff" stroke-width="1.5"/>
+            <text x="212" y="558" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Bias Agent</text>
+            <text x="212" y="572" text-anchor="middle" font-size="9" fill="#57606a">bias_agent.py · gpt-4o</text>
+            <text x="212" y="584" text-anchor="middle" font-size="9" fill="#57606a">fairness audit · max 3 ‖</text>
+
+            <!-- arrow: recommend → bias (left) -->
+            <path d="M298,566 L280,566" stroke="#94a3b8" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+
+            <!-- Output box -->
+            <rect x="8" y="540" width="118" height="52" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+            <text x="67" y="558" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Output</text>
+            <text x="67" y="572" text-anchor="middle" font-size="9" fill="#57606a">Streamlit :8501</text>
+            <text x="67" y="586" text-anchor="middle" font-size="9" fill="#57606a">FastAPI :8000</text>
+
+            <!-- arrow: bias → output -->
+            <line x1="144" y1="566" x2="126" y2="566" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Evaluation box (metrics) -->
+            <rect x="8" y="614" width="118" height="52" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="67" y="632" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1f2328">Eval Metrics</text>
+            <text x="67" y="646" text-anchor="middle" font-size="9" fill="#57606a">metrics.py · no LLM</text>
+            <text x="67" y="660" text-anchor="middle" font-size="9" fill="#57606a">Recall · NDCG · MRR</text>
+
+            <!-- arrow: output → eval (down) -->
+            <line x1="67" y1="592" x2="67" y2="613" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- ── arrowhead marker ── -->
+            <defs>
+              <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7 Z" fill="#94a3b8"/>
+              </marker>
+            </defs>
+
+            <!-- ── stage labels (bottom) ── -->
+            <text x="67"  y="670" text-anchor="middle" font-size="8.5" fill="#94a3b8">ingestion/parser.py</text>
+            <text x="213" y="420" text-anchor="middle" font-size="8.5" fill="#94a3b8">ingestion/cleaner.py</text>
+            <text x="374" y="420" text-anchor="middle" font-size="8.5" fill="#94a3b8">ingestion/chunking.py</text>
+            <text x="535" y="420" text-anchor="middle" font-size="8.5" fill="#94a3b8">ingestion/embeddings.py</text>
+          </svg>
+        </div>
+
+        <!-- ── DATA FLOW NARRATIVE TABLE ── -->
+        <div class="sec-label">Data Objects &amp; Transformations</div>
+        <div class="icard">
+          <table class="dtable">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Input Object</th>
+                <th>Output Object</th>
+                <th>Key Transform</th>
+                <th>Persisted?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Parse</b></td>
+                <td>Raw file bytes / pasted text</td>
+                <td><code>Candidate</code> Pydantic model</td>
+                <td>gpt-4o-mini field extraction — name, email, skills, YOE, location, resume_text</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Clean</b></td>
+                <td><code>list[Candidate]</code></td>
+                <td>Deduped <code>list[Candidate]</code></td>
+                <td>NFC normalise · skill aliasing · email-based dedup · location lower-case</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Chunk</b></td>
+                <td><code>Candidate.resume_text</code></td>
+                <td><code>list[ResumeChunk]</code></td>
+                <td>RecursiveCharacterTextSplitter — 500 tok, 100 overlap</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Embed</b></td>
+                <td><code>list[ResumeChunk]</code></td>
+                <td>Chunks + 1 536-dim vectors</td>
+                <td>OpenAI text-embedding-3-small · batched API calls</td>
+                <td><b>ChromaDB</b></td>
+              </tr>
+              <tr>
+                <td><b>Store (BM25)</b></td>
+                <td><code>list[Candidate]</code></td>
+                <td>BM25Okapi index (in-memory)</td>
+                <td>Tokenise resume_text · lazy rebuild via dirty flag</td>
+                <td>In-memory only</td>
+              </tr>
+              <tr>
+                <td><b>Store (SQL)</b></td>
+                <td><code>list[Candidate]</code></td>
+                <td>SQLite rows</td>
+                <td>Serialise full Candidate objects for warm-start on restart</td>
+                <td><b>SQLite</b></td>
+              </tr>
+              <tr>
+                <td><b>Guardrails</b></td>
+                <td>Raw job description string</td>
+                <td>Sanitised string + warnings</td>
+                <td>9 sequential checks — hard fail raises <code>GuardrailViolation</code>; soft warn logged</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Job Parse</b></td>
+                <td>Sanitised job description string</td>
+                <td><code>JobRequirement</code> model</td>
+                <td>gpt-4o-mini → required_skills, location, min_years_of_experience</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Metadata Filter</b></td>
+                <td><code>JobRequirement</code></td>
+                <td>ChromaDB <code>where</code> clause + BM25 allowlist <code>set[str]</code></td>
+                <td>location $eq · YOE $gte · identical constraints both legs</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Semantic Search</b></td>
+                <td>Query embedding + filter</td>
+                <td><code>list[dict]</code> — top-20 scored hits</td>
+                <td>ChromaDB cosine k-NN under metadata where clause</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>BM25 Search</b></td>
+                <td>Job description tokens + allowlist</td>
+                <td><code>list[dict]</code> — top-20 scored hits</td>
+                <td>BM25Okapi scoring on resume_text, allowlist-filtered</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>RRF Fusion</b></td>
+                <td>Two hit lists</td>
+                <td>Merged + scored <code>list[dict]</code></td>
+                <td>score(d) = Σ 1/(60 + rank(d)) — candidates in both legs score higher</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Rerank</b></td>
+                <td>Fused hits + candidate texts</td>
+                <td>Top-10 <code>list[dict]</code></td>
+                <td>gpt-4o-mini relevance scores · ThreadPoolExecutor (all candidates concurrent)</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Agent Eval (×5)</b></td>
+                <td><code>EvalState</code> (candidate + job)</td>
+                <td>Scores dict per agent</td>
+                <td>LangGraph Send fan-out — skill · exp · tech · judge · culture — all gpt-4o parallel</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Rank</b></td>
+                <td>5 agent score dicts</td>
+                <td><code>CandidateScore</code></td>
+                <td>Deterministic: 0.4×skill + 0.25×exp + 0.20×tech + 0.10×judge + 0.05×culture</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Recommend</b></td>
+                <td><code>CandidateScore</code></td>
+                <td>Hire label + narrative summary</td>
+                <td>gpt-4o-mini: Strong Hire / Hire / Consider / Do Not Hire</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Bias Audit</b></td>
+                <td><code>list[RankedCandidate]</code></td>
+                <td><code>list[BiasAuditResult]</code></td>
+                <td>gpt-4o · PII-stripped prompt · ThreadPoolExecutor (max 3) · preserves rank order</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Output</b></td>
+                <td>Ranked candidates + bias results</td>
+                <td>HTTP JSON / Streamlit UI</td>
+                <td>FastAPI serialisation · Streamlit render with score charts and Fairness panel</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><b>Eval Metrics</b></td>
+                <td>Ranked results + job skills</td>
+                <td>Recall@K · NDCG · MRR · skill coverage</td>
+                <td>Deterministic · no LLM · runs after every search</td>
+                <td><b>JSON</b> (DeepEval only)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ── STORE SUMMARY ── -->
+        <div class="sec-label">Persistent Stores</div>
+        <div class="g3">
+          <div class="icard" style="margin:0">
+            <h3>ChromaDB</h3>
+            <p><code>data/chroma/</code> — PersistentClient, cosine similarity. Stores resume chunk embeddings with
+              <code>location</code>, <code>years_of_experience</code>, and <code>candidate_id</code> metadata. Queried
+              via <code>$eq</code> / <code>$gte</code> / <code>$and</code> where clauses.</p>
+          </div>
+          <div class="icard" style="margin:0">
+            <h3>BM25 Index</h3>
+            <p>In-memory only — rebuilt lazily from <code>Candidate.resume_text</code> values before the first search after
+              any ingest. A dirty flag defers the rebuild. Candidate-id allowlist enforces the same metadata filter as
+              ChromaDB.</p>
+          </div>
+          <div class="icard" style="margin:0">
+            <h3>SQLite Candidate Store</h3>
+            <p><code>data/candidates.db</code> — full serialised <code>Candidate</code> Pydantic objects. Loaded at
+              startup to restore the in-memory catalog so a server restart requires no re-ingestion. ChromaDB embeddings
+              are reused — no re-embedding needed.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ INGESTION ══════════ -->
+      <div id="panel-ingestion" class="panel">
+        <div class="icard">
+          <h3>Ingestion Pipeline — Deep Dive</h3>
+          <p>All resume data flows through five stages: <code>parse → clean → chunk → embed → store</code>. Triggered by
+            four entry points: directory batch, CSV batch, single file upload, or pasted text. Results are persisted to
+            ChromaDB (chunks + vectors) and SQLite (full Candidate objects) so a server restart does not require
+            re-ingesting.</p>
+        </div>
+        <div class="g2" style="margin-bottom:14px">
+          <div class="icard" style="margin:0">
+            <h3>Supported Input Formats</h3>
+            <table class="dtable">
+              <thead>
+                <tr>
+                  <th>Format</th>
+                  <th>Library</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>PDF</td>
+                  <td>PyMuPDF</td>
+                  <td>pdfplumber fallback for complex layouts</td>
+                </tr>
+                <tr>
+                  <td>DOCX</td>
+                  <td>python-docx</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>TXT / MD</td>
+                  <td>Native</td>
+                  <td>Encoding-tolerant</td>
+                </tr>
+                <tr>
+                  <td>HTML</td>
+                  <td>BeautifulSoup</td>
+                  <td>script/style tags stripped</td>
+                </tr>
+                <tr>
+                  <td>JSON</td>
+                  <td>Native</td>
+                  <td>JSON Resume schema supported</td>
+                </tr>
+                <tr>
+                  <td>CSV</td>
+                  <td>pandas</td>
+                  <td>gzip + latin-1 / cp1252 auto-detected</td>
+                </tr>
+                <tr>
+                  <td>Pasted text</td>
+                  <td>LLM</td>
+                  <td>gpt-4o-mini field extraction</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="icard" style="margin:0">
+            <h3>Warm-Start Flow</h3>
+            <div class="step">
+              <div class="stepnum">1</div><span><b>App starts</b> — RecruitmentPipeline() initialises</span>
+            </div>
+            <div class="step">
+              <div class="stepnum">2</div><span><b>load_candidates()</b> reads <code>data/candidates.db</code></span>
+            </div>
+            <div class="step">
+              <div class="stepnum">3</div><span>Candidates restored to in-memory dict · BM25 marked dirty</span>
+            </div>
+            <div class="step">
+              <div class="stepnum">4</div><span>First <b>match_candidates()</b> → <b>_ensure_bm25()</b> → BM25 rebuilt
+                once</span>
+            </div>
+            <div class="step">
+              <div class="stepnum">5</div><span>ChromaDB embeddings <b>reused</b> from <code>data/chroma/</code> — no
+                re-embedding</span>
+            </div>
+          </div>
+        </div>
+        <div class="icard">
+          <h3>Deduplication</h3>
+          <p>Duplicate detection during ingestion is email-based — candidates with an existing email address are dropped
+            with a warning. File-hash or text-hash deduplication is not yet implemented, so uploading the same resume
+            from a different path is not currently prevented.</p>
+        </div>
+        <div class="icard">
+          <h3>Chunking Strategy</h3>
+          <p>Uses <code>RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=100)</code> from LangChain. The
+            100-token overlap preserves context across chunk boundaries — important for resume sections that span
+            paragraphs. The splitter instance is cached with <code>lru_cache</code> to avoid repeated instantiation.</p>
+        </div>
+      </div>
+
+      <!-- ══════════ RETRIEVAL ══════════ -->
+      <div id="panel-retrieval" class="panel">
+        <div class="icard">
+          <h3>Hybrid Retrieval Architecture — Deep Dive</h3>
+          <p>Two complementary retrieval legs run in parallel after a shared metadata pre-filter. Semantic search
+            captures conceptual similarity; BM25 captures exact keyword matches. Results are fused with Reciprocal Rank
+            Fusion (RRF), then an LLM reranker provides final ordering before agent evaluation.</p>
+        </div>
+        <div class="g2" style="margin-bottom:14px">
+          <div class="icard" style="margin:0">
+            <h3>Metadata Pre-filter Logic</h3>
+            <table class="dtable">
+              <thead>
+                <tr>
+                  <th>Leg</th>
+                  <th>Filter Mechanism</th>
+                  <th>Unknown Location</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>ChromaDB (Semantic)</td>
+                  <td><code>where</code> — $eq location, $gte YOE</td>
+                  <td>Excluded</td>
+                </tr>
+                <tr>
+                  <td>BM25 (Keyword)</td>
+                  <td>Candidate-id allowlist from in-memory store</td>
+                  <td>Excluded</td>
+                </tr>
+              </tbody>
+            </table>
+            <p style="margin-top:8px;font-size:11.5px;color:#57606a">Both legs enforce identical constraints. When no
+              location or YOE is extracted from the JD, filter is <code>None</code> and all candidates are eligible.</p>
+          </div>
+          <div class="icard" style="margin:0">
+            <h3>RRF Score Formula</h3>
+            <div
+              style="background:#f7f8fa;border:1px solid #e5e7eb;border-radius:6px;padding:10px 14px;font-family:monospace;font-size:13px;margin-bottom:8px">
+              score(d) = &Sigma; 1 / (k + rank(d)) &nbsp;&nbsp; k = 60</div>
+            <p style="font-size:11.5px;color:#57606a">RRF max ≈ 0.033 (rank #1 in both legs = 2/61). Single-leg
+              candidates scored from their one list rank. Candidates with <code>rrf_score &lt; 0.005</code> are
+              short-circuited — no LLM calls made.</p>
+          </div>
+        </div>
+        <div class="icard">
+          <h3>Retrieval Parameters</h3>
+          <table class="dtable">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Parameter</th>
+                <th>Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Semantic + BM25</td>
+                <td><code>top_k_retrieval</code></td>
+                <td>20</td>
+                <td>Candidates per leg before fusion</td>
+              </tr>
+              <tr>
+                <td>Reranker</td>
+                <td><code>top_k_eval</code></td>
+                <td>10</td>
+                <td>Candidates passed to agent evaluation after reranking</td>
+              </tr>
+              <tr>
+                <td>Final output</td>
+                <td><code>top_k_final</code></td>
+                <td>5</td>
+                <td>Candidates returned to caller</td>
+              </tr>
+              <tr>
+                <td>Skip threshold</td>
+                <td><code>_SKIP_THRESHOLD</code></td>
+                <td>0.005</td>
+                <td>Candidates below this RRF score skip all LLM evaluation</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════════ AGENTS ══════════ -->
+      <div id="panel-agents" class="panel">
+        <div class="icard">
+          <h3>LangGraph Evaluation Graph — Deep Dive</h3>
+          <p>The <code>StateGraph</code> is compiled once at module load
+            (<code>evaluation_graph = _build_graph()</code>) and reused across all candidates. It uses a
+            <code>Send</code>-based conditional edge to fan out to all 5 agents concurrently. Full agent output dicts
+            are preserved in state for DeepEval without re-running agents.
+          </p>
+        </div>
+        <div class="sec-label">Scoring Weights</div>
+        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:14px">
+          <div class="srow">
+            <div class="slbl">Skill Match</div>
+            <div class="swrap">
+              <div class="sbar" style="width:40%;background:#a78bfa"></div>
+            </div>
+            <div class="spct">40%</div>
+          </div>
+          <div class="srow">
+            <div class="slbl">Experience</div>
+            <div class="swrap">
+              <div class="sbar" style="width:25%;background:#818cf8"></div>
+            </div>
+            <div class="spct">25%</div>
+          </div>
+          <div class="srow">
+            <div class="slbl">Technical</div>
+            <div class="swrap">
+              <div class="sbar" style="width:20%;background:#6366f1"></div>
+            </div>
+            <div class="spct">20%</div>
+          </div>
+          <div class="srow">
+            <div class="slbl">LLM Judge</div>
+            <div class="swrap">
+              <div class="sbar" style="width:10%;background:#4f46e5"></div>
+            </div>
+            <div class="spct">10%</div>
+          </div>
+          <div class="srow">
+            <div class="slbl">Culture Fit</div>
+            <div class="swrap">
+              <div class="sbar" style="width:5%;background:#4338ca"></div>
+            </div>
+            <div class="spct">5%</div>
+          </div>
+        </div>
+        <div class="sec-label">Agent Reference</div>
+        <table class="dtable">
+          <thead>
+            <tr>
+              <th>Node</th>
+              <th>File</th>
+              <th>Model</th>
+              <th>Weight</th>
+              <th>Key Outputs</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>skill_node</td>
+              <td>skill_agent.py</td>
+              <td>gpt-4o</td>
+              <td>40%</td>
+              <td>skill_score, missing_skills, required_skills_matched</td>
+            </tr>
+            <tr>
+              <td>exp_node</td>
+              <td>experience_agent.py</td>
+              <td>gpt-4o</td>
+              <td>25%</td>
+              <td>experience_score, career_progression</td>
+            </tr>
+            <tr>
+              <td>tech_node</td>
+              <td>technical_agent.py</td>
+              <td>gpt-4o</td>
+              <td>20%</td>
+              <td>technical_score</td>
+            </tr>
+            <tr>
+              <td>judge_node</td>
+              <td>llm_judge.py</td>
+              <td>gpt-4o</td>
+              <td>10%</td>
+              <td>judge_score, key_strengths, key_weaknesses</td>
+            </tr>
+            <tr>
+              <td>culture_node</td>
+              <td>culture_agent.py</td>
+              <td>gpt-4o</td>
+              <td>5%</td>
+              <td>culture_score</td>
+            </tr>
+            <tr>
+              <td>rank_node</td>
+              <td>ranking_agent.py</td>
+              <td>deterministic</td>
+              <td>—</td>
+              <td>CandidateScore with final_score, retrieved_chunks</td>
+            </tr>
+            <tr>
+              <td>recommendation_node</td>
+              <td>recommendation_agent.py</td>
+              <td>gpt-4o-mini</td>
+              <td>—</td>
+              <td>summary, recommendation label</td>
+            </tr>
+            <tr>
+              <td>bias_agent</td>
+              <td>bias_agent.py</td>
+              <td>gpt-4o</td>
+              <td>Step 7 (pipeline)</td>
+              <td>BiasAuditResult — bias_detected, severity, fairness_score, flagged_statements</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="icard" style="margin-top:14px">
+          <h3>Recommendation Labels</h3>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+            <span class="badge" style="background:#dcfce7;color:#15803d;font-size:12px">Strong Hire</span>
+            <span class="badge" style="background:#dbeafe;color:#1d4ed8;font-size:12px">Hire</span>
+            <span class="badge" style="background:#fef9c3;color:#854d0e;font-size:12px">Consider</span>
+            <span class="badge" style="background:#fee2e2;color:#b91c1c;font-size:12px">Do Not Hire</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ GUARDRAILS ══════════ -->
+      <div id="panel-guardrails" class="panel">
+        <div class="icard">
+          <h3>Query Guardrails — 9 Sequential Checks</h3>
+          <p>Validation is enforced at <b>two independent layers</b>: (1) Pydantic <code>field_validator</code> on
+            <code>MatchRequest.job_description</code> — rejects at HTTP parse time with HTTP 422; (2)
+            <code>RecruitmentPipeline.match_candidates()</code> step 0 — protects programmatic callers raising
+            <code>GuardrailViolation</code> → HTTP 400.
+          </p>
+        </div>
+        <table class="dtable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Check</th>
+              <th>Type</th>
+              <th>Error Code</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Type &amp; Emptiness</td>
+              <td><span class="badge bhard">Hard</span></td>
+              <td><code>INVALID_TYPE / EMPTY_QUERY</code></td>
+              <td>Input must be a non-empty string</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Length Limits</td>
+              <td><span class="badge bhard">Hard</span></td>
+              <td><code>TOO_SHORT / TOO_LONG</code></td>
+              <td>20–8 000 characters</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Unicode Sanitisation</td>
+              <td><span class="badge bok">Silent</span></td>
+              <td>—</td>
+              <td>Strips null bytes, NFC-normalises (homoglyph prevention)</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Prompt Injection</td>
+              <td><span class="badge bhard">Hard</span></td>
+              <td><code>PROMPT_INJECTION</code></td>
+              <td>Role-hijack, delimiter injection, instruction-override patterns</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Jailbreak</td>
+              <td><span class="badge bhard">Hard</span></td>
+              <td><code>JAILBREAK_ATTEMPT</code></td>
+              <td>DAN, uncensored/developer mode, bypass-safety phrases</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>Script / Code Injection</td>
+              <td><span class="badge bhard">Hard</span></td>
+              <td><code>SCRIPT_INJECTION</code></td>
+              <td>&lt;script&gt;, javascript:, shell subshells, SQL SELECT/DROP/UNION, PHP</td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td>PII Detection</td>
+              <td><span class="badge bsoft">Soft</span></td>
+              <td>—</td>
+              <td>SSN, credit card numbers, <code>password:</code> tokens — soft flag only, processing continues</td>
+            </tr>
+            <tr>
+              <td>8</td>
+              <td>Topic Relevance</td>
+              <td><span class="badge bhard">Hard</span></td>
+              <td><code>OFF_TOPIC</code></td>
+              <td>At least one recruitment-domain keyword required</td>
+            </tr>
+            <tr>
+              <td>9</td>
+              <td>Repetition Guard</td>
+              <td><span class="badge bhard">Hard</span></td>
+              <td><code>REPETITIVE_CONTENT</code></td>
+              <td>Rejects if &gt;60% of non-space characters are the same character</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ══════════ EVALUATION ══════════ -->
+      <div id="panel-evaluation" class="panel">
+        <div class="icard">
+          <h3>Two-Tier Evaluation Strategy</h3>
+          <p>Two complementary approaches: (1) <b>instant post-search metrics</b> — no LLM, computed after every search;
+            (2) <b>manual DeepEval benchmark</b> — gpt-4o as judge, triggered from the Evaluation Dashboard tab.</p>
+        </div>
+        <div class="sec-label">DeepEval Metrics</div>
+        <div class="mcards">
+          <div class="mcard">
+            <div class="mv" style="color:#3b82d4">≥0.7</div>
+            <div class="ml">Answer Relevancy</div>
+            <div class="mt">output relevant to query?</div>
+          </div>
+          <div class="mcard">
+            <div class="mv" style="color:#3b82d4">≥0.7</div>
+            <div class="ml">Faithfulness</div>
+            <div class="mt">faithful to chunks?</div>
+          </div>
+          <div class="mcard">
+            <div class="mv" style="color:#3b82d4">≥0.5</div>
+            <div class="ml">Contextual Recall</div>
+            <div class="mt">context contains needed info?</div>
+          </div>
+          <div class="mcard">
+            <div class="mv" style="color:#f59e0b">≤0.5</div>
+            <div class="ml">Bias</div>
+            <div class="mt">hiring bias present?</div>
+          </div>
+          <div class="mcard">
+            <div class="mv" style="color:#f59e0b">≤0.5</div>
+            <div class="ml">Toxicity</div>
+            <div class="mt">toxic language?</div>
+          </div>
+        </div>
+        <div class="sec-label" style="margin-top:18px">DeepEval Run Flow</div>
+        <div class="icard">
+          <table class="dtable">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Action</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td>Ground truth generation</td>
+                <td>gpt-4o, up to 3 parallel calls via ThreadPoolExecutor. Custom truths from UI override auto-generated
+                  ones.</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>LLMTestCase construction</td>
+                <td><code>input</code>=JD · <code>actual_output</code>=AI summary · <code>expected_output</code>=ground
+                  truth · <code>retrieval_context</code>=ChromaDB chunks</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td>Metric evaluation</td>
+                <td>5 metrics judged by gpt-4o, <code>run_async=False</code> (sequential per candidate)</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>Persistence</td>
+                <td>Per-metric averages, pass rates, per-candidate breakdowns →
+                  <code>data/eval_results/eval_&lt;run_id&gt;.json</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sec-label">Skill Coverage — Fuzzy Matching Strategy</div>
+        <div class="icard">
+          <div class="g4">
+            <div style="padding:8px;background:#f7f8fa;border-radius:6px;font-size:11.5px"><b>1. Exact
+                match</b><br><span style="color:#57606a">Lowercase string equality</span></div>
+            <div style="padding:8px;background:#f7f8fa;border-radius:6px;font-size:11.5px"><b>2. Substring</b><br><span
+                style="color:#57606a">Full-phrase contained in either direction</span></div>
+            <div style="padding:8px;background:#f7f8fa;border-radius:6px;font-size:11.5px"><b>3. Word
+                overlap</b><br><span style="color:#57606a">Any individual word from either phrase in the other</span>
+            </div>
+            <div style="padding:8px;background:#f7f8fa;border-radius:6px;font-size:11.5px"><b>4. Initialism</b><br><span
+                style="color:#57606a">"machine learning" → "ml", "deep learning" → "dl"</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ API & UI ══════════ -->
+      <div id="panel-apiui" class="panel">
+        <div class="g2" style="margin-bottom:14px">
+          <div class="icard" style="margin:0">
+            <h3>FastAPI Endpoints</h3>
+            <table class="dtable">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Path</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="badge bok">GET</span></td>
+                  <td><code>/health</code></td>
+                  <td>Status + candidate count</td>
+                </tr>
+                <tr>
+                  <td><span class="badge" style="background:#dbeafe;color:#1d4ed8">POST</span></td>
+                  <td><code>/upload-resume</code></td>
+                  <td>Single PDF/TXT (content-type validated)</td>
+                </tr>
+                <tr>
+                  <td><span class="badge" style="background:#dbeafe;color:#1d4ed8">POST</span></td>
+                  <td><code>/ingest</code></td>
+                  <td>Batch from directory or CSV path</td>
+                </tr>
+                <tr>
+                  <td><span class="badge" style="background:#dbeafe;color:#1d4ed8">POST</span></td>
+                  <td><code>/match-candidates</code></td>
+                  <td>JD → ranked list (guardrail-validated)</td>
+                </tr>
+                <tr>
+                  <td><span class="badge bok">GET</span></td>
+                  <td><code>/candidate/{id}</code></td>
+                  <td>Fetch candidate profile by ID</td>
+                </tr>
+                <tr>
+                  <td><span class="badge bok">GET</span></td>
+                  <td><code>/analytics</code></td>
+                  <td>Top skills, industry &amp; location distributions</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="icard" style="margin:0">
+            <h3>Streamlit UI Pages</h3>
+            <table class="dtable">
+              <thead>
+                <tr>
+                  <th>Page</th>
+                  <th>Key Features</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Candidate Search</b></td>
+                  <td>Full pipeline run · live st.status log · score charts · ranked results · Fairness Audit panel
+                    (bias KPIs, severity chart, flagged candidate cards)</td>
+                </tr>
+                <tr>
+                  <td><b>Candidate Details</b></td>
+                  <td>Skills · experience · education · projects · radar chart score breakdown</td>
+                </tr>
+                <tr>
+                  <td><b>Analytics Dashboard</b></td>
+                  <td>Plotly: top skills · industry · experience depth · hiring funnel · skills-gap</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="icard">
+          <h3>Launch Commands</h3>
+          <div class="g4">
+            <div style="background:#f7f8fa;border-radius:6px;padding:8px 10px;font-size:11.5px">
+              <code>python app.py ui</code><br><span style="color:#57606a">Streamlit only → :8501</span>
+            </div>
+            <div style="background:#f7f8fa;border-radius:6px;padding:8px 10px;font-size:11.5px">
+              <code>python app.py api</code><br><span style="color:#57606a">FastAPI only → :8000</span>
+            </div>
+            <div style="background:#f7f8fa;border-radius:6px;padding:8px 10px;font-size:11.5px">
+              <code>python app.py both</code><br><span style="color:#57606a">Both simultaneously</span>
+            </div>
+            <div style="background:#f7f8fa;border-radius:6px;padding:8px 10px;font-size:11.5px">
+              <code>python app.py api --reload</code><br><span style="color:#57606a">FastAPI + auto-reload (dev)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ MODELS ══════════ -->
+      <div id="panel-models" class="panel">
+        <div class="icard">
+          <h3>LLM &amp; Embedding Model Reference</h3>
+          <p>All agents share a single <code>OpenAI</code> client instance via <code>utils.get_openai_client()</code>
+            cached with <code>lru_cache</code> — one connection pool for all parallel calls across the entire pipeline.
+          </p>
+        </div>
+        <table class="dtable">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Model</th>
+              <th>Parallelism</th>
+              <th>File</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Embeddings (ingest + query)</td>
+              <td><span class="badge" style="background:#fef9c3;color:#854d0e">text-embedding-3-small</span></td>
+              <td>Batched</td>
+              <td>embeddings.py</td>
+            </tr>
+            <tr>
+              <td>Resume field extraction</td>
+              <td><span class="badge" style="background:#fef9c3;color:#854d0e">gpt-4o-mini</span></td>
+              <td>Per file</td>
+              <td>parser.py</td>
+            </tr>
+            <tr>
+              <td>Job description parsing</td>
+              <td><span class="badge" style="background:#fef9c3;color:#854d0e">gpt-4o-mini</span></td>
+              <td>Single</td>
+              <td>job_agent.py</td>
+            </tr>
+            <tr>
+              <td>Reranker</td>
+              <td><span class="badge" style="background:#fef9c3;color:#854d0e">gpt-4o-mini</span></td>
+              <td>ThreadPoolExecutor (all candidates)</td>
+              <td>reranker.py</td>
+            </tr>
+            <tr>
+              <td>Recommendation generation</td>
+              <td><span class="badge" style="background:#fef9c3;color:#854d0e">gpt-4o-mini</span></td>
+              <td>Sequential per candidate</td>
+              <td>recommendation_agent.py</td>
+            </tr>
+            <tr>
+              <td>Skill evaluation</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>LangGraph Send × 5 (parallel)</td>
+              <td>skill_agent.py</td>
+            </tr>
+            <tr>
+              <td>Experience evaluation</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>LangGraph Send × 5 (parallel)</td>
+              <td>experience_agent.py</td>
+            </tr>
+            <tr>
+              <td>Technical evaluation</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>LangGraph Send × 5 (parallel)</td>
+              <td>technical_agent.py</td>
+            </tr>
+            <tr>
+              <td>Culture fit evaluation</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>LangGraph Send × 5 (parallel)</td>
+              <td>culture_agent.py</td>
+            </tr>
+            <tr>
+              <td>LLM Judge evaluation</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>LangGraph Send × 5 (parallel)</td>
+              <td>llm_judge.py</td>
+            </tr>
+            <tr>
+              <td>Bias audit (pipeline Step 7)</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>ThreadPoolExecutor (max 3, per candidate)</td>
+              <td>bias_agent.py</td>
+            </tr>
+            <tr>
+              <td>DeepEval ground truth gen</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>ThreadPoolExecutor (max 3)</td>
+              <td>ground_truth_generator.py</td>
+            </tr>
+            <tr>
+              <td>DeepEval judge</td>
+              <td><span class="badge" style="background:#fcd34d;color:#78350f">gpt-4o</span></td>
+              <td>Sequential per metric</td>
+              <td>deepeval_runner.py</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ══════════ SECURITY ══════════ -->
+      <div id="panel-security" class="panel">
+        <div class="icard">
+          <h3>Security Controls</h3>
+          <table class="dtable">
+            <thead>
+              <tr>
+                <th>Area</th>
+                <th>Control</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Secrets</td>
+                <td>Environment variables only</td>
+                <td><code>OPENAI_API_KEY</code> via .env (in .gitignore). Never hardcoded anywhere in codebase.</td>
+              </tr>
+              <tr>
+                <td>Network binding</td>
+                <td>127.0.0.1 only</td>
+                <td>FastAPI bound to <code>127.0.0.1:8000</code> — never <code>0.0.0.0</code></td>
+              </tr>
+              <tr>
+                <td>CORS</td>
+                <td>Explicit allowlist</td>
+                <td>Only <code>http://localhost:8501</code> and <code>http://127.0.0.1:8501</code></td>
+              </tr>
+              <tr>
+                <td>Input validation</td>
+                <td>Two-layer guardrails</td>
+                <td>Pydantic field_validator (HTTP 422) + pipeline step 0 (HTTP 400). 9 checks before any LLM call.</td>
+              </tr>
+              <tr>
+                <td>File uploads</td>
+                <td>Content-type validation</td>
+                <td>Only <code>application/pdf</code> and <code>text/plain</code> accepted at /upload-resume</td>
+              </tr>
+              <tr>
+                <td>Logging</td>
+                <td>No sensitive data</td>
+                <td>No API keys, tokens, or PII written to logs. Structured logging throughout.</td>
+              </tr>
+              <tr>
+                <td>TLS</td>
+                <td>OpenAI SDK default</td>
+                <td>All OpenAI API calls use TLS 1.2+ via HTTPS transport</td>
+              </tr>
+              <tr>
+                <td>Error handling</td>
+                <td>Generic client messages</td>
+                <td>Stack traces logged server-side only. Generic messages returned in HTTP responses.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════════ PERFORMANCE ══════════ -->
+      <div id="panel-perf" class="panel">
+        <div class="icard">
+          <h3>Performance Optimisations</h3>
+          <table class="dtable">
+            <thead>
+              <tr>
+                <th>Area</th>
+                <th>Optimisation</th>
+                <th>Mechanism</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Agent evaluation</td>
+                <td>5 agents run concurrently per candidate</td>
+                <td>LangGraph <code>Send</code>-based parallel fan-out; compiled graph reused across all candidates</td>
+              </tr>
+              <tr>
+                <td>Reranker</td>
+                <td>All candidates scored in parallel</td>
+                <td><code>ThreadPoolExecutor</code> — concurrent gpt-4o-mini calls</td>
+              </tr>
+              <tr>
+                <td>LLM call skipping</td>
+                <td>Short-circuit for low-signal candidates</td>
+                <td>Conditional edge: <code>rrf_score &lt; 0.005</code> → skip_node, zero LLM calls</td>
+              </tr>
+              <tr>
+                <td>Ground truth generation</td>
+                <td>3 parallel gpt-4o calls</td>
+                <td><code>ThreadPoolExecutor(max_workers=3)</code> in ground_truth_generator.py</td>
+              </tr>
+              <tr>
+                <td>OpenAI client</td>
+                <td>Single shared instance</td>
+                <td><code>lru_cache</code> on <code>get_openai_client()</code> — one connection pool</td>
+              </tr>
+              <tr>
+                <td>ChromaDB</td>
+                <td>Collection cached</td>
+                <td><code>PersistentClient</code> + collection retrieved with <code>lru_cache</code></td>
+              </tr>
+              <tr>
+                <td>BM25 index</td>
+                <td>Lazy rebuild</td>
+                <td>Dirty flag set on ingest; rebuilt only before next search</td>
+              </tr>
+              <tr>
+                <td>Text splitter</td>
+                <td>Instance cached</td>
+                <td><code>RecursiveCharacterTextSplitter</code> instantiated once via <code>lru_cache</code></td>
+              </tr>
+              <tr>
+                <td>Retrieved chunks</td>
+                <td>No re-retrieval at eval time</td>
+                <td><code>CandidateScore.retrieved_chunks</code> carries ChromaDB texts through pipeline to DeepEval
+                </td>
+              </tr>
+              <tr>
+                <td>Warm-start</td>
+                <td>Skip re-ingestion on restart</td>
+                <td>Candidates from SQLite, embeddings from ChromaDB — BM25 rebuilt once from resume_text</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <footer></footer>
+    </div><!-- /main -->
+  </div><!-- /shell -->
+
+  <script>
+    function go(id) {
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+      document.querySelectorAll('.nav-item').forEach(function (n) { n.classList.remove('active'); });
+      var panel = document.getElementById('panel-' + id);
+      if (panel) { panel.classList.add('active'); }
+      document.querySelectorAll('.nav-item').forEach(function (n) {
+        if (n.getAttribute('onclick') && n.getAttribute('onclick').indexOf("'" + id + "'") !== -1) {
+          n.classList.add('active');
+        }
+      });
+      window.scrollTo(0, 0);
+    }
+  </script>
+</body>
+
+</html>

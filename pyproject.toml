@@ -1,0 +1,58 @@
+[project]
+name = "team4"
+version = "0.1.0"
+description = "AI-Powered Resume Intelligence and Candidate Matching System"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # ── Direct imports ────────────────────────────────────────────────────────
+    # LLM & Embeddings
+    "openai>=2.53.0",
+    # Text splitting (only langchain sub-package used directly in source)
+    "langchain-text-splitters>=1.1.2",
+    # Vector DB
+    "chromadb>=1.5.9",
+    # BM25 / Keyword Search
+    "rank-bm25>=0.2.2",
+    # PDF Parsing
+    "pymupdf>=1.28.2",
+    "pdfplumber>=0.11.10",
+    # DOCX Parsing — optional; parser degrades gracefully without it
+    # Uncomment to enable .docx resume uploads:
+    # "python-docx>=1.1.0",
+    # Web Framework
+    "fastapi>=0.141.1",
+    # Streamlit UI
+    "streamlit>=1.61.1",
+    "plotly>=6.9.0",
+    # Offline evaluation benchmark harness
+    "deepeval>=4.1.5",
+    # Data handling
+    "pandas>=3.0.5",
+    "pydantic>=2.13.4",
+    # Utilities
+    "python-dotenv>=1.2.2",
+    "aiofiles>=25.1.0",
+    # ── Runtime dependencies (not directly imported) ──────────────────────────
+    # uvicorn: ASGI server, invoked via subprocess in app.py
+    "uvicorn[standard]>=0.52.1",
+    # python-multipart: FastAPI file upload parsing (loaded internally by FastAPI)
+    "python-multipart>=0.0.32",
+    # numpy: used transitively by pandas and chromadb
+    "numpy>=2.5.1",
+    # httpx: used internally by the OpenAI SDK
+    "httpx>=0.28.1",
+    # tqdm: used internally by deepeval / huggingface_hub
+    "tqdm>=4.70.0",
+    "langgraph>=1.2.10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.0,<0.13.0"]
+build-backend = "uv_build"

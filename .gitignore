@@ -1,0 +1,55 @@
+# -- Virtual environments ------------------------------------------------------
+.venv/
+venv/
+ENV/
+env/
+
+# -- Python cache --------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# -- Environment / secrets -----------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# -- Resume data (real CVs — never commit) ------------------------------------
+data/resumes/
+resumes/uploads/
+resumes/*.pdf
+resumes/*.docx
+resumes/*.txt
+data/cs_resumes.csv
+
+# -- Runtime databases & vector stores ----------------------------------------
+data/candidates.db
+data/chroma/
+.chroma/
+
+# -- Evaluation run results ----------------------------------------------------
+data/eval_results/
+
+# -- Reports (generated, not source) ------------------------------------------
+report.md
+
+# -- DeepEval cache ------------------------------------------------------------
+.deepeval/
+
+# -- OS / editor artefacts -----------------------------------------------------
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# -- uv lockfile artefacts -----------------------------------------------------
+.uv/
