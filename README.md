@@ -185,20 +185,20 @@ python app.py api --reload
 
 ## Streamlit UI — Pages
 
-| Page | Description |
-|------|-------------|
-| **Candidate Search** | Enter a job description; runs the full pipeline and displays ranked candidates with a live progress log, score charts, and per-candidate summaries |
-| **Candidate Details** | Deep-dive on any candidate: skills, experience, education, projects, and score breakdown radar chart |
-| **Analytics Dashboard** | System-wide charts: top skills, industry distribution, experience depth, hiring funnel, skills-gap analysis |
+| Page                     | Description                                                                                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Candidate Search**     | Enter a job description; runs the full pipeline and displays ranked candidates with a live progress log, score charts, and per-candidate summaries                    |
+| **Candidate Details**    | Deep-dive on any candidate: skills, experience, education, projects, and score breakdown radar chart                                                                  |
+| **Analytics Dashboard**  | System-wide charts: top skills, industry distribution, experience depth, hiring funnel, skills-gap analysis                                                           |
 | **Evaluation Dashboard** | Separate browser tab (`streamlit/pages/evaluation.py`); trigger a DeepEval evaluation run, browse history, inspect per-metric scores and auto-generated ground truths |
 
 ### Ingesting Resumes (Sidebar)
 
-| Method | Formats | Notes |
-|--------|---------|-------|
-| **Batch (CSV / Dir)** | CSV, directory of files | Live path preview shows file count before ingesting; gzip + non-UTF-8 CSVs supported |
-| **Single File Upload** | PDF, TXT, DOCX | Parsed immediately |
-| **Paste Text** | Any plain text | Parsed via LLM; skills preview shown on success |
+| Method                 | Formats                 | Notes                                                                                |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------ |
+| **Batch (CSV / Dir)**  | CSV, directory of files | Live path preview shows file count before ingesting; gzip + non-UTF-8 CSVs supported |
+| **Single File Upload** | PDF, TXT, DOCX          | Parsed immediately                                                                   |
+| **Paste Text**         | Any plain text          | Parsed via LLM; skills preview shown on success                                      |
 
 After every ingest the result is shown as a persistent static banner (success / warning / error) that stays visible across reruns. It reports: candidates ingested, total in system, duplicates dropped (currently email-based), and any files that failed to parse with their filenames listed.
 
@@ -206,14 +206,14 @@ After every ingest the result is shown as a persistent static banner (success / 
 
 ## API Reference
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/health` | Status + candidate count |
-| `POST` | `/upload-resume` | Upload a single resume (PDF / TXT) |
-| `POST` | `/ingest` | Batch ingest from `directory` or `csv` path |
-| `POST` | `/match-candidates` | Job description → ranked candidate list |
-| `GET` | `/candidate/{id}` | Fetch a candidate profile by ID |
-| `GET` | `/analytics` | Top skills, industry & location distributions |
+| Method | Endpoint            | Description                                   |
+| ------ | ------------------- | --------------------------------------------- |
+| `GET`  | `/health`           | Status + candidate count                      |
+| `POST` | `/upload-resume`    | Upload a single resume (PDF / TXT)            |
+| `POST` | `/ingest`           | Batch ingest from `directory` or `csv` path   |
+| `POST` | `/match-candidates` | Job description → ranked candidate list       |
+| `GET`  | `/candidate/{id}`   | Fetch a candidate profile by ID               |
+| `GET`  | `/analytics`        | Top skills, industry & location distributions |
 
 Interactive docs: **http://127.0.0.1:8000/docs**
 
@@ -225,10 +225,10 @@ Interactive docs: **http://127.0.0.1:8000/docs**
 
 Before any search runs, the `JobUnderstandingAgent` extracts a `location` and `min_years_of_experience` from the job description. If either is present, a pre-filter is applied to **both** retrieval legs simultaneously:
 
-| Leg | Filter mechanism |
-|-----|-----------------|
+| Leg                 | Filter mechanism                                                             |
+| ------------------- | ---------------------------------------------------------------------------- |
 | Semantic (ChromaDB) | `where` clause on stored `location` and `years_of_experience` chunk metadata |
-| BM25 (in-memory) | Candidate-id allowlist derived by scanning the in-memory `Candidate` store |
+| BM25 (in-memory)    | Candidate-id allowlist derived by scanning the in-memory `Candidate` store   |
 
 Candidates with an **unknown location** (empty string) are excluded when a location filter is active — they cannot be confirmed as matching and are filtered out. Both legs enforce identical constraints.
 
@@ -246,13 +246,13 @@ Each candidate's score is derived from its 1-based rank position in the semantic
 
 ## Scoring Formula
 
-| Dimension | Weight | Agent |
-|-----------|--------|-------|
-| Skill Match | **40%** | `SkillMatchingAgent` |
-| Experience | **25%** | `ExperienceEvaluationAgent` |
-| Technical | **20%** | `TechnicalEvaluationAgent` |
-| LLM Judge | **10%** | `LLMJudgeAgent` |
-| Culture Fit | **5%** | `CultureFitAgent` |
+| Dimension   | Weight  | Agent                       |
+| ----------- | ------- | --------------------------- |
+| Skill Match | **40%** | `SkillMatchingAgent`        |
+| Experience  | **25%** | `ExperienceEvaluationAgent` |
+| Technical   | **20%** | `TechnicalEvaluationAgent`  |
+| LLM Judge   | **10%** | `LLMJudgeAgent`             |
+| Culture Fit | **5%**  | `CultureFitAgent`           |
 
 All five agents run **concurrently** per candidate via the LangGraph `StateGraph` (`agents/graph.py`). The graph uses a `Send`-based parallel fan-out: all five nodes are dispatched simultaneously and joined automatically before `rank_node` fires. Candidates with `rrf_score < 0.005` are short-circuited by a conditional edge before any LLM call — they are excluded from results entirely.
 
@@ -262,15 +262,15 @@ The `CandidateScore` produced by `rank_node` also carries `retrieved_chunks` —
 
 ## LLM & Embedding Models
 
-| Role | Model |
-|------|-------|
-| Resume field extraction | `gpt-4o-mini` |
-| Job description parsing | `gpt-4o-mini` |
-| Reranking | `gpt-4o-mini` (parallelised) |
-| Recommendation generation | `gpt-4o-mini` |
-| Skill / Experience / Technical / Culture / Judge evaluation | `gpt-4o` (5 parallel calls) |
-| Bias audit (standalone) | `gpt-4o` |
-| Embeddings | `text-embedding-3-small` — 1536 dims |
+| Role                                                        | Model                                |
+| ----------------------------------------------------------- | ------------------------------------ |
+| Resume field extraction                                     | `gpt-4o-mini`                        |
+| Job description parsing                                     | `gpt-4o-mini`                        |
+| Reranking                                                   | `gpt-4o-mini` (parallelised)         |
+| Recommendation generation                                   | `gpt-4o-mini`                        |
+| Skill / Experience / Technical / Culture / Judge evaluation | `gpt-4o` (5 parallel calls)          |
+| Bias audit (standalone)                                     | `gpt-4o`                             |
+| Embeddings                                                  | `text-embedding-3-small` — 1536 dims |
 
 All agents share a single `OpenAI` client instance (one connection pool) via `utils.get_openai_client()`.
 
@@ -278,15 +278,15 @@ All agents share a single `OpenAI` client instance (one connection pool) via `ut
 
 ## Supported Input Formats
 
-| Format | Notes |
-|--------|-------|
-| **PDF** | PyMuPDF primary; pdfplumber fallback for complex layouts |
-| **DOCX** | python-docx |
-| **TXT / MD** | Encoding-tolerant |
-| **HTML** | Script/style tags stripped |
-| **JSON** | JSON Resume schema supported |
-| **CSV** | Flexible column detection; gzip-compressed and non-UTF-8 (latin-1 / cp1252) files handled automatically |
-| **Pasted text** | Direct paste via UI or API |
+| Format          | Notes                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| **PDF**         | PyMuPDF primary; pdfplumber fallback for complex layouts                                                |
+| **DOCX**        | python-docx                                                                                             |
+| **TXT / MD**    | Encoding-tolerant                                                                                       |
+| **HTML**        | Script/style tags stripped                                                                              |
+| **JSON**        | JSON Resume schema supported                                                                            |
+| **CSV**         | Flexible column detection; gzip-compressed and non-UTF-8 (latin-1 / cp1252) files handled automatically |
+| **Pasted text** | Direct paste via UI or API                                                                              |
 
 ---
 
@@ -296,10 +296,10 @@ The application now persists candidate records and embeddings separately so a re
 
 ### What is persisted
 
-| Store | Path | Contents | Purpose |
-|------|------|----------|---------|
-| Candidate store | `data/candidates.db` | SQLite table of serialized `Candidate` objects | Restores the in-memory candidate catalog on startup |
-| Vector store | `data/chroma/` | ChromaDB collection files | Reuses previously generated chunk embeddings and metadata |
+| Store           | Path                 | Contents                                       | Purpose                                                   |
+| --------------- | -------------------- | ---------------------------------------------- | --------------------------------------------------------- |
+| Candidate store | `data/candidates.db` | SQLite table of serialized `Candidate` objects | Restores the in-memory candidate catalog on startup       |
+| Vector store    | `data/chroma/`       | ChromaDB collection files                      | Reuses previously generated chunk embeddings and metadata |
 
 ### Startup / warm-start flow
 
@@ -324,25 +324,19 @@ New resume ingest
 → future restarts reload candidates from SQLite
 ```
 
-### Important current limitation
-
-Warm-start persistence avoids re-ingesting **after application restart**, but duplicate detection during new uploads is still based primarily on candidate email. Uploading the same resume again from a different path is **not yet** prevented by file-hash or text-hash deduplication.
-
----
-
 ## Performance Optimisations
 
-| Area | Optimisation |
-|------|-------------|
-| Agent evaluation | LangGraph `StateGraph` fans out to 5 nodes in parallel via `Send`; compiled graph reused across all candidates |
-| Conditional skip | Candidates with `rrf_score < 0.005` are short-circuited before any LLM call (LangGraph conditional edge; threshold recalibrated for RRF score range ~0–0.033) |
-| Ground truth generation | Up to 3 parallel `gpt-4o` calls via `ThreadPoolExecutor` |
-| Retrieved chunks | ChromaDB chunk texts carried on `CandidateScore.retrieved_chunks` — no re-retrieval needed at eval time |
-| Reranker | All candidates scored concurrently (`ThreadPoolExecutor`) |
-| OpenAI client | Single shared instance with one connection pool (`lru_cache`) |
-| ChromaDB | `PersistentClient` + collection cached (`lru_cache`) |
-| BM25 index | Lazy rebuild — only rebuilt before the next search, not on every file upload |
-| Text splitter | `RecursiveCharacterTextSplitter` instance cached (`lru_cache`) |
+| Area                    | Optimisation                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent evaluation        | LangGraph `StateGraph` fans out to 5 nodes in parallel via `Send`; compiled graph reused across all candidates                                                |
+| Conditional skip        | Candidates with `rrf_score < 0.005` are short-circuited before any LLM call (LangGraph conditional edge; threshold recalibrated for RRF score range ~0–0.033) |
+| Ground truth generation | Up to 3 parallel `gpt-4o` calls via `ThreadPoolExecutor`                                                                                                      |
+| Retrieved chunks        | ChromaDB chunk texts carried on `CandidateScore.retrieved_chunks` — no re-retrieval needed at eval time                                                       |
+| Reranker                | All candidates scored concurrently (`ThreadPoolExecutor`)                                                                                                     |
+| OpenAI client           | Single shared instance with one connection pool (`lru_cache`)                                                                                                 |
+| ChromaDB                | `PersistentClient` + collection cached (`lru_cache`)                                                                                                          |
+| BM25 index              | Lazy rebuild — only rebuilt before the next search, not on every file upload                                                                                  |
+| Text splitter           | `RecursiveCharacterTextSplitter` instance cached (`lru_cache`)                                                                                                |
 
 ---
 
@@ -390,13 +384,13 @@ A comprehensive LLM-as-judge benchmark accessible from the **Evaluation Dashboar
 
 3. **Metric evaluation** — DeepEval evaluates each test case sequentially (`run_async=False`) against 5 metrics, all judged by `gpt-4o`:
 
-| Metric | Threshold | What it measures |
-|--------|-----------|-----------------|
-| `AnswerRelevancyMetric` | 0.7 | Is the pipeline's output relevant to the job query? |
-| `FaithfulnessMetric` | 0.7 | Does the output stay faithful to the retrieved profile chunks? |
-| `ContextualRecallMetric` | 0.5 | Does the retrieved context contain the information needed? |
-| `BiasMetric` | 0.5 | Does the output contain hiring bias? (lower is better) |
-| `ToxicityMetric` | 0.5 | Does the output contain toxic language? (lower is better) |
+| Metric                   | Threshold | What it measures                                               |
+| ------------------------ | --------- | -------------------------------------------------------------- |
+| `AnswerRelevancyMetric`  | 0.7       | Is the pipeline's output relevant to the job query?            |
+| `FaithfulnessMetric`     | 0.7       | Does the output stay faithful to the retrieved profile chunks? |
+| `ContextualRecallMetric` | 0.5       | Does the retrieved context contain the information needed?     |
+| `BiasMetric`             | 0.5       | Does the output contain hiring bias? (lower is better)         |
+| `ToxicityMetric`         | 0.5       | Does the output contain toxic language? (lower is better)      |
 
 4. **Results** — per-metric averages, pass rates, per-candidate breakdowns, and the generated ground truths are persisted to `data/eval_results/eval_<run_id>.json` and displayed in the Evaluation Dashboard.
 
@@ -406,19 +400,20 @@ A comprehensive LLM-as-judge benchmark accessible from the **Evaluation Dashboar
 
 Job description inputs are validated by `guardrails/query_guardrails.py` **before any LLM call is made**. The module runs 9 checks in sequence and either rejects the input (hard fail → `GuardrailViolation`) or flags it (soft warn → `GuardrailResult.warnings`).
 
-| # | Check | Behaviour | Error code |
-|---|-------|-----------|------------|
-| 1 | Type & emptiness | Must be a non-empty string | `INVALID_TYPE` / `EMPTY_QUERY` |
-| 2 | Length limits | 20–8 000 characters | `TOO_SHORT` / `TOO_LONG` |
-| 3 | Unicode sanitisation | Strips null bytes, NFC-normalises (homoglyph prevention) | — silent |
-| 4 | Prompt injection | Detects role-hijack, delimiter injection, instruction-override patterns | `PROMPT_INJECTION` |
-| 5 | Jailbreak | Detects DAN, uncensored/developer mode, bypass-safety phrases | `JAILBREAK_ATTEMPT` |
-| 6 | Script / code injection | `<script>`, `javascript:`, shell subshells, SQL `SELECT/DROP/UNION`, PHP | `SCRIPT_INJECTION` |
-| 7 | PII detection | SSN, credit card numbers, `password:` tokens — **soft flag only** | warning string |
-| 8 | Topic relevance | At least one recruitment-domain keyword required | `OFF_TOPIC` |
-| 9 | Repetition guard | Rejects inputs where >60% of non-space characters are the same | `REPETITIVE_CONTENT` |
+| #   | Check                   | Behaviour                                                                | Error code                     |
+| --- | ----------------------- | ------------------------------------------------------------------------ | ------------------------------ |
+| 1   | Type & emptiness        | Must be a non-empty string                                               | `INVALID_TYPE` / `EMPTY_QUERY` |
+| 2   | Length limits           | 20–8 000 characters                                                      | `TOO_SHORT` / `TOO_LONG`       |
+| 3   | Unicode sanitisation    | Strips null bytes, NFC-normalises (homoglyph prevention)                 | — silent                       |
+| 4   | Prompt injection        | Detects role-hijack, delimiter injection, instruction-override patterns  | `PROMPT_INJECTION`             |
+| 5   | Jailbreak               | Detects DAN, uncensored/developer mode, bypass-safety phrases            | `JAILBREAK_ATTEMPT`            |
+| 6   | Script / code injection | `<script>`, `javascript:`, shell subshells, SQL `SELECT/DROP/UNION`, PHP | `SCRIPT_INJECTION`             |
+| 7   | PII detection           | SSN, credit card numbers, `password:` tokens — **soft flag only**        | warning string                 |
+| 8   | Topic relevance         | At least one recruitment-domain keyword required                         | `OFF_TOPIC`                    |
+| 9   | Repetition guard        | Rejects inputs where >60% of non-space characters are the same           | `REPETITIVE_CONTENT`           |
 
 Validation is enforced at two independent layers:
+
 - **Pydantic** — `MatchRequest.job_description` field validator rejects bad input at HTTP parse time (HTTP 422)
 - **Pipeline** — `RecruitmentPipeline.match_candidates()` re-validates as step 0, so programmatic callers that bypass the API layer are also protected (raises `GuardrailViolation` → HTTP 400 in the API handler)
 
